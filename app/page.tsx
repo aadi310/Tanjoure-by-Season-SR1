@@ -18,12 +18,16 @@ import {
   Check,
   Navigation,
   MessageCircle,
+  History,
+  ShoppingBag,
+  X,
 } from "lucide-react"
 
 /* ------------------------------------------------------------------ */
 /*  OPTION A: "ROYAL VIOLET"                                           */
-/*  The whole page lives on the logo's violet. The bill itself is an   */
+/*  The receipt lives on the logo's violet. The bill itself is an      */
 /*  ivory paper slip with scalloped edges, like a boutique bill book.  */
+/*  On desktop the receipt floats as a card on a neutral stone page.   */
 /* ------------------------------------------------------------------ */
 const display = Cormorant_Garamond({
   subsets: ["latin"],
@@ -41,13 +45,14 @@ const DISPLAY: React.CSSProperties = { fontFamily: "var(--font-display), Georgia
 /*  BRAND TOKENS (picked from the logo: violet ground, gold medallion) */
 /*  Please confirm the exact hex values with the brand.                 */
 /* ------------------------------------------------------------------ */
-const VIOLET = "#33075A" // page ground (also used for coupon notches)
+const VIOLET = "#33075A" // receipt ground (also used for coupon notches)
 const PAPER = "#FBF8F1" // ivory slip
+const PAGE_BG = "linear-gradient(180deg,#EFEAE3 0%,#E3DCD3 100%)" // neutral page behind the receipt (visible on desktop)
 const GOLD_FOIL = "linear-gradient(135deg,#F3E2B0 0%,#D8B15C 40%,#B8893A 65%,#EBD39A 100%)"
 const HERO_GLOW = "radial-gradient(90% 100% at 50% 0%, #5A1796 0%, rgba(51,7,90,0) 100%)"
 
-/* Logo and banners live in public/images (same convention as Anaar) */
-const LOGO_SRC = "/images/Tanjore%20Logo.png"
+/* Logo and banners live in public/images. File name is case sensitive on Vercel: tanjoure.png */
+const LOGO_SRC = "/images/tanjoure.png"
 
 /* Banner creatives: 1200 x 600 px (2:1). Banners link to Instagram only (the brand has no website). */
 const BANNER_W = 1200
@@ -78,12 +83,9 @@ const BANNERS = [
   { src: "/images/banner-3.png", alt: "Indo-Western co-ord sets" },
 ]
 
-/* Replace with the 3 latest posts: save thumbnails in public/images and paste each post's permalink (instagram.com/p/XXXX/). */
-const POSTS = [
-  { src: "/images/insta-1.jpg", alt: "Latest post 1", caption: "Wedding season edit", href: BRAND.instagram },
-  { src: "/images/insta-2.jpg", alt: "Latest post 2", caption: "Festive suits", href: BRAND.instagram },
-  { src: "/images/insta-3.jpg", alt: "Latest post 3", caption: "Sangeet looks", href: BRAND.instagram },
-]
+/* Official Instagram profile embed. Shows the profile card and the latest posts, and updates by itself.
+   Needs a public account with embeds allowed (Instagram settings > Privacy > Embeds). */
+const IG_EMBED_HTML = `<blockquote class="instagram-media" data-instgrm-permalink="${BRAND.instagram}?utm_source=ig_embed&amp;utm_campaign=loading" data-instgrm-version="14" style="background:#FFF;border:0;border-radius:0;box-shadow:none;margin:0 auto;max-width:540px;min-width:326px;padding:0;width:100%;"><a href="${BRAND.instagram}" target="_blank" rel="noopener noreferrer" style="display:block;padding:36px 16px;text-align:center;font-size:13px;color:#33075A;text-decoration:none;">Loading ${BRAND.handle} on Instagram…</a></blockquote>`
 
 const COUPON = { code: "TANJOURE500", amount: "₹500", text: "off your next bill above ₹5,000", valid: "Valid till 31-01-2027" }
 
@@ -149,23 +151,57 @@ type RawItem = {
   price: number // MRP inclusive of GST
   qty: number
 }
+type RawReceipt = {
+  id: string
+  date: string
+  time: string
+  associate: string
+  payment: string
+  items: RawItem[]
+}
+type ReceiptId = "current" | "hist1" | "hist2"
+const RECEIPT_IDS: ReceiptId[] = ["current", "hist1", "hist2"]
 
-const RAW = {
-  id: "TBS-261212-0142",
-  date: "12-12-2026",
-  time: "17:42:08",
-  associate: "Kavita",
-  payment: "PhonePe · UPI",
-  items: [
-    { id: 0, name: "Banarasi Silk Saree", category: "Saree", colour: "Wine with gold zari", size: "Free size", sku: "TBS-SR-0412", hsn: "5007", price: 8990, qty: 1 },
-    { id: 1, name: "Chikankari Kurti Set", category: "Kurti set", colour: "Ivory", size: "M", sku: "TBS-KS-1187", hsn: "6204", price: 3490, qty: 1 },
-    { id: 2, name: "Straight Cotton Suit", category: "Suit set", colour: "Mustard", size: "L", sku: "TBS-SU-0733", hsn: "6204", price: 2190, qty: 1 },
-  ] as RawItem[],
+const RAW_RECEIPTS: Record<ReceiptId, RawReceipt> = {
+  current: {
+    id: "TBS-261212-0142",
+    date: "12-12-2026",
+    time: "17:42:08",
+    associate: "Kavita",
+    payment: "PhonePe · UPI",
+    items: [
+      { id: 0, name: "Banarasi Silk Saree", category: "Saree", colour: "Wine with gold zari", size: "Free size", sku: "TBS-SR-0412", hsn: "5007", price: 8990, qty: 1 },
+      { id: 1, name: "Chikankari Kurti Set", category: "Kurti set", colour: "Ivory", size: "M", sku: "TBS-KS-1187", hsn: "6204", price: 3490, qty: 1 },
+      { id: 2, name: "Straight Cotton Suit", category: "Suit set", colour: "Mustard", size: "L", sku: "TBS-SU-0733", hsn: "6204", price: 2190, qty: 1 },
+    ],
+  },
+  hist1: {
+    id: "TBS-261103-0088",
+    date: "03-11-2026",
+    time: "14:18:55",
+    associate: "Kavita",
+    payment: "Visa •••• 4532",
+    items: [
+      { id: 0, name: "Anarkali Festive Suit", category: "Suit set", colour: "Emerald green", size: "M", sku: "TBS-SU-0801", hsn: "6204", price: 4990, qty: 1 },
+      { id: 1, name: "Zari Border Dupatta", category: "Dupatta", colour: "Wine", size: "Free size", sku: "TBS-DU-0156", hsn: "6214", price: 1290, qty: 1 },
+    ],
+  },
+  hist2: {
+    id: "TBS-260918-0031",
+    date: "18-09-2026",
+    time: "12:05:30",
+    associate: "Pooja",
+    payment: "Cash",
+    items: [
+      { id: 0, name: "Block Print Cotton Kurti", category: "Kurti", colour: "Indigo", size: "M", sku: "TBS-KU-0290", hsn: "6206", price: 1490, qty: 1 },
+      { id: 1, name: "Mirror Work Co-ord Set", category: "Co-ord set", colour: "Sage", size: "S", sku: "TBS-CO-0455", hsn: "6204", price: 3290, qty: 1 },
+    ],
+  },
 }
 
 const gstRateFor = (price: number) => (price <= 2500 ? 5 : 18)
 
-function buildReceipt(raw: typeof RAW) {
+function buildReceipt(raw: RawReceipt) {
   const items = raw.items.map((it) => {
     const rate = gstRateFor(it.price)
     const line = it.price * it.qty
@@ -183,7 +219,13 @@ function buildReceipt(raw: typeof RAW) {
     })
   return { ...raw, items, total, subtotal, slabs }
 }
-const receipt = buildReceipt(RAW)
+type Receipt = ReturnType<typeof buildReceipt>
+
+const RECEIPTS: Record<ReceiptId, Receipt> = {
+  current: buildReceipt(RAW_RECEIPTS.current),
+  hist1: buildReceipt(RAW_RECEIPTS.hist1),
+  hist2: buildReceipt(RAW_RECEIPTS.hist2),
+}
 
 const TERMS = [
   "Prices are inclusive of applicable GST.",
@@ -258,8 +300,9 @@ function Dashed() {
 /* ------------------------------------------------------------------ */
 export default function Home() {
   const customerName = "Riya"
-  const itemCount = receipt.items.reduce((s, i) => s + i.qty, 0)
 
+  const [currentId, setCurrentId] = useState<ReceiptId>("current")
+  const [showHistory, setShowHistory] = useState(false)
   const [expanded, setExpanded] = useState<number[]>([])
   const [rating, setRating] = useState(0)
   const [tags, setTags] = useState<string[]>([])
@@ -269,6 +312,9 @@ export default function Home() {
   const [status, setStatus] = useState<{ open: boolean; text: string } | null>(null)
   const [promoApi, setPromoApi] = useState<CarouselApi>()
   const [promoSlide, setPromoSlide] = useState(0)
+
+  const receipt = RECEIPTS[currentId]
+  const itemCount = receipt.items.reduce((s, i) => s + i.qty, 0)
 
   useEffect(() => {
     setStatus(getStoreStatus())
@@ -286,6 +332,37 @@ export default function Home() {
       promoApi.off("select", onSelect)
     }
   }, [promoApi])
+
+  /* collapse opened pieces when switching receipts */
+  useEffect(() => {
+    setExpanded([])
+  }, [currentId])
+
+  /* close the orders modal with Escape */
+  useEffect(() => {
+    if (!showHistory) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowHistory(false)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [showHistory])
+
+  /* Instagram profile embed: load Instagram's embed.js once, then (re)process the markup */
+  useEffect(() => {
+    const w = window as unknown as { instgrm?: { Embeds?: { process: () => void } } }
+    if (w.instgrm?.Embeds) {
+      w.instgrm.Embeds.process()
+      return
+    }
+    if (document.getElementById("ig-embed-js")) return
+    const s = document.createElement("script")
+    s.id = "ig-embed-js"
+    s.src = "https://www.instagram.com/embed.js"
+    s.async = true
+    s.onload = () => w.instgrm?.Embeds?.process()
+    document.body.appendChild(s)
+  }, [])
 
   /* auto-height for WordPress / iframe embedding */
   useEffect(() => {
@@ -320,6 +397,12 @@ export default function Home() {
   }
   const toggle = (id: number) => setExpanded((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
   const openLink = (url: string) => window.open(url, "_blank", "noopener,noreferrer")
+
+  const openReceipt = (id: ReceiptId) => {
+    setCurrentId(id)
+    setShowHistory(false)
+    window.scrollTo({ top: 0, behavior: "smooth" })
+  }
 
   const handleEmail = () =>
     window.open(`mailto:?subject=${encodeURIComponent("Your Tanjoure by Season receipt")}&body=${encodeURIComponent(`Receipt no. ${receipt.id}`)}`)
@@ -373,16 +456,26 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
     URL.revokeObjectURL(url)
   }
 
+  const historyList = RECEIPT_IDS.map((id) => ({
+    id,
+    date: RECEIPTS[id].date,
+    pieces: RECEIPTS[id].items.reduce((s, i) => s + i.qty, 0),
+    amount: RECEIPTS[id].total,
+  }))
+
   const feedbackTags =
     rating >= 4
       ? ["Styling help", "Fabric and finish", "Collection", "Trial and fit"]
       : ["Fit and sizing", "Waiting time", "Availability", "Billing"]
 
   return (
-    <div className={`${display.variable} ${body.variable} flex min-h-screen justify-center`} style={{ background: VIOLET }}>
+    <div
+      className={`${display.variable} ${body.variable} flex min-h-screen justify-center md:items-start md:px-6 md:py-10`}
+      style={{ background: PAGE_BG }}
+    >
       <div
         id="receipt-root"
-        className="relative mx-auto w-full max-w-md overflow-hidden text-[#FBF8F1]"
+        className="relative mx-auto w-full max-w-md overflow-hidden text-[#FBF8F1] md:rounded-[36px] md:shadow-[0_40px_90px_-30px_rgba(51,7,90,0.6)] md:ring-1 md:ring-[#D8B15C]/30"
         style={{ background: VIOLET, fontFamily: "var(--font-body), system-ui, sans-serif" }}
       >
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[460px]" style={{ background: HERO_GLOW }} />
@@ -391,6 +484,23 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
           {/* ============ HERO ============ */}
           <section className="px-6 pt-9 text-center">
             <Image src={LOGO_SRC} alt={STORE.name} width={480} height={300} priority className="mx-auto h-[88px] w-auto" />
+
+            {currentId !== "current" && (
+              <div className="mt-4">
+                <div className="inline-flex items-center gap-2 rounded-full border border-[#D8B15C]/50 bg-black/20 py-1 pl-3 pr-1 text-[11px] text-[#EBD39A]">
+                  Past order · {receipt.date}
+                  <button
+                    type="button"
+                    onClick={() => setCurrentId("current")}
+                    className="rounded-full px-2.5 py-1 text-[10.5px] font-semibold text-[#33075A]"
+                    style={{ backgroundImage: GOLD_FOIL }}
+                  >
+                    Latest
+                  </button>
+                </div>
+              </div>
+            )}
+
             <p className="mt-5 text-[13px] font-light text-[#FBF8F1]/75">Thank you for shopping with us, {customerName}</p>
             <div className="mt-5 flex items-center justify-center gap-5">
               <div className="text-left">
@@ -504,16 +614,17 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
           </div>
 
           {/* ============ ACTIONS ============ */}
-          <div className="mx-3 grid grid-cols-2 gap-3">
+          <div className="mx-3 grid grid-cols-3 gap-2.5">
             {[
-              { label: "Email receipt", Icon: Mail, onClick: handleEmail },
-              { label: "Download invoice", Icon: Download, onClick: handleDownload },
+              { label: "Orders", Icon: History, onClick: () => setShowHistory(true) },
+              { label: "Email", Icon: Mail, onClick: handleEmail },
+              { label: "Invoice", Icon: Download, onClick: handleDownload },
             ].map(({ label, Icon, onClick }) => (
               <button
                 key={label}
                 type="button"
                 onClick={onClick}
-                className="flex h-11 items-center justify-center gap-2 rounded-full border border-[#D8B15C]/60 text-[12.5px] font-medium text-[#EBD39A] transition active:scale-[0.98] active:bg-white/5"
+                className="flex h-11 items-center justify-center gap-1.5 rounded-full border border-[#D8B15C]/60 text-[12.5px] font-medium text-[#EBD39A] transition active:scale-[0.98] active:bg-white/5"
               >
                 <Icon className="h-4 w-4" /> {label}
               </button>
@@ -545,7 +656,7 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
             <span className="absolute bottom-0 left-[34%] h-4 w-4 -translate-x-1/2 translate-y-1/2 rounded-full" style={{ background: VIOLET }} />
           </div>
 
-          {/* ============ INSTAGRAM ============ */}
+          {/* ============ INSTAGRAM (live embed) ============ */}
           <section className="mx-3 rounded-[26px] border border-[#D8B15C]/30 bg-white/[0.06] p-4">
             <div className="flex items-center gap-3">
               <span className="flex h-10 w-10 items-center justify-center rounded-full p-[2px]" style={{ backgroundImage: GOLD_FOIL }}>
@@ -573,16 +684,8 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
               </button>
             </div>
 
-            <div className="mt-3.5 grid grid-cols-3 gap-2">
-              {POSTS.map((p, i) => (
-                <a key={p.src} href={p.href} target="_blank" rel="noopener noreferrer" className="group relative block aspect-square overflow-hidden rounded-xl bg-[#4B0E7C]">
-                  <Image src={p.src} alt={p.alt} fill sizes="130px" className="object-cover transition-transform duration-500 group-hover:scale-105" />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1A0330]/90 to-transparent px-2 pb-1.5 pt-6 text-[10px] leading-tight text-white">{p.caption}</div>
-                  <Instagram className="absolute right-1.5 top-1.5 h-3.5 w-3.5 text-white/90 drop-shadow" />
-                  {i === 0 && <span className="absolute left-1.5 top-1.5 rounded-full bg-[#EBD39A] px-1.5 py-0.5 text-[9px] font-semibold text-[#33075A]">New</span>}
-                </a>
-              ))}
-            </div>
+            {/* Instagram injects its iframe here. dangerouslySetInnerHTML keeps React away from the injected DOM. */}
+            <div className="mt-3.5 overflow-hidden rounded-2xl bg-white" dangerouslySetInnerHTML={{ __html: IG_EMBED_HTML }} />
           </section>
 
           {/* ============ BANNER ============ */}
@@ -743,6 +846,58 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
         {toast && (
           <div className="pointer-events-none fixed bottom-6 left-1/2 z-[10000] -translate-x-1/2 rounded-full px-5 py-2.5 text-[12px] font-medium text-[#33075A] shadow-xl" style={{ backgroundImage: GOLD_FOIL }} role="status">
             {toast}
+          </div>
+        )}
+
+        {/* ============ ORDER HISTORY MODAL ============ */}
+        {showHistory && (
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center px-4">
+            <div className="absolute inset-0 bg-[#14022A]/70 backdrop-blur-sm" onClick={() => setShowHistory(false)} />
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Order history"
+              className="relative w-full max-w-sm overflow-hidden rounded-[26px] border border-[#D8B15C]/50 text-[#25123A] shadow-2xl"
+              style={{ background: PAPER }}
+            >
+              <div className="flex items-center justify-between px-5 py-4" style={{ background: VIOLET }}>
+                <div className="flex items-center gap-2.5">
+                  <History className="h-4 w-4 text-[#EBD39A]" />
+                  <h3 style={DISPLAY} className="text-[19px] font-semibold text-[#FBF8F1]">Your orders</h3>
+                </div>
+                <button type="button" aria-label="Close" onClick={() => setShowHistory(false)} className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-white/10">
+                  <X className="h-4 w-4 text-[#EBD39A]" />
+                </button>
+              </div>
+              <div className="max-h-80 space-y-3 overflow-y-auto p-4">
+                {historyList.map((h) => (
+                  <button
+                    key={h.id}
+                    type="button"
+                    onClick={() => openReceipt(h.id)}
+                    className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition ${
+                      currentId === h.id ? "border-[#D8B15C] bg-[#F4ECDA]" : "border-[#E8DEC9] bg-white hover:border-[#33075A]/50"
+                    }`}
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: VIOLET }}>
+                      <ShoppingBag className="h-4 w-4 text-[#EBD39A]" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2 text-[13px] font-medium">
+                        {h.pieces} {h.pieces === 1 ? "piece" : "pieces"}
+                        {h.id === "current" && (
+                          <span className="rounded-full px-2 py-0.5 text-[9px] font-semibold text-[#33075A]" style={{ backgroundImage: GOLD_FOIL }}>
+                            Latest
+                          </span>
+                        )}
+                      </span>
+                      <span className="block text-[11px] text-[#7A6B8A]">{h.date}</span>
+                    </span>
+                    <span className="text-[13px] font-semibold text-[#33075A]">{fmt0(h.amount)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         )}
       </div>
