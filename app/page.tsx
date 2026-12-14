@@ -1,5 +1,5 @@
 "use client"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import type React from "react"
 
 import Image from "next/image"
@@ -7,6 +7,7 @@ import { Cormorant_Garamond, Jost } from "next/font/google"
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel"
 import {
   ChevronRight,
+  ChevronLeft,
   Star,
   Download,
   Mail,
@@ -21,6 +22,8 @@ import {
   History,
   ShoppingBag,
   X,
+  Crown,
+  Lock,
 } from "lucide-react"
 
 /* ------------------------------------------------------------------ */
@@ -46,12 +49,13 @@ const DISPLAY: React.CSSProperties = { fontFamily: "var(--font-display), Georgia
 /*  Please confirm the exact hex values with the brand.                 */
 /* ------------------------------------------------------------------ */
 const VIOLET = "#33075A" // receipt ground (also used for coupon notches)
-const PAPER = "#FBF8F1" // ivory slip
+const PAPER = "#FBF8F1" // ivory cards and slip
 const PAGE_BG = "linear-gradient(180deg,#EFEAE3 0%,#E3DCD3 100%)" // neutral page behind the receipt (visible on desktop)
 const GOLD_FOIL = "linear-gradient(135deg,#F3E2B0 0%,#D8B15C 40%,#B8893A 65%,#EBD39A 100%)"
 const HERO_GLOW = "radial-gradient(90% 100% at 50% 0%, #5A1796 0%, rgba(51,7,90,0) 100%)"
+const MEMBER_BG = "linear-gradient(145deg,#4B0E7C 0%,#2A0548 100%)"
 
-/* Logo and banners live in public/images. File name is case sensitive on Vercel: tanjoure.png */
+/* Logo and banners live in public/images. File names are case sensitive on Vercel: tanjoure.png */
 const LOGO_SRC = "/images/tanjoure.png"
 
 /* Banner creatives: 1200 x 600 px (2:1). Banners link to Instagram only (the brand has no website). */
@@ -83,11 +87,30 @@ const BANNERS = [
   { src: "/images/banner-3.png", alt: "Indo-Western co-ord sets" },
 ]
 
-/* Official Instagram profile embed. Shows the profile card and the latest posts, and updates by itself.
-   Needs a public account with embeds allowed (Instagram settings > Privacy > Embeds). */
-const IG_EMBED_HTML = `<blockquote class="instagram-media" data-instgrm-permalink="${BRAND.instagram}?utm_source=ig_embed&amp;utm_campaign=loading" data-instgrm-version="14" style="background:#FFF;border:0;border-radius:0;box-shadow:none;margin:0 auto;max-width:540px;min-width:326px;padding:0;width:100%;"><a href="${BRAND.instagram}" target="_blank" rel="noopener noreferrer" style="display:block;padding:36px 16px;text-align:center;font-size:13px;color:#33075A;text-decoration:none;">Loading ${BRAND.handle} on Instagram…</a></blockquote>`
+/* ------------------------------------------------------------------ */
+/*  COUPONS (swipe through them) and LOYALTY                           */
+/* ------------------------------------------------------------------ */
+const COUPONS = [
+  { code: "TANJOURE500", amount: "₹500", sub: "off", title: "A little something for next time", text: "off your next bill above ₹5,000", valid: "Valid till 31-01-2027" },
+  { code: "FESTIVE10", amount: "10%", sub: "off", title: "Festive suits and kurti sets", text: "off on festive suits and kurti sets, min. bill ₹3,000", valid: "Valid till 28-02-2027" },
+  { code: "BRIDAL1000", amount: "₹1,000", sub: "off", title: "Bridal and sangeet wear", text: "off on bridal and sangeet outfits above ₹15,000", valid: "Valid till 31-03-2027" },
+  { code: "SAREEFALL", amount: "Free", sub: "fall & pico", title: "On your next saree", text: "Free fall and pico with any saree you buy", valid: "Valid till 31-01-2027" },
+]
 
-const COUPON = { code: "TANJOURE500", amount: "₹500", text: "off your next bill above ₹5,000", valid: "Valid till 31-01-2027" }
+const PROGRAM = "Season Circle"
+const POINT_RATE = 100 // ₹ spent for 1 point (and 100 points = ₹100 off)
+const WELCOME_BONUS = 50
+const REWARDS = [
+  { at: 200, label: "₹200 off" },
+  { at: 500, label: "₹500 off" },
+  { at: 1000, label: "₹1,000 off + styling session" },
+]
+const TIERS = [
+  { name: "Silver", from: 0 },
+  { name: "Gold", from: 500 },
+  { name: "Royal", from: 1000 },
+]
+const pointsFor = (total: number) => Math.floor(total / POINT_RATE)
 
 /* ------------------------------------------------------------------ */
 /*  HELPERS                                                            */
@@ -227,11 +250,15 @@ const RECEIPTS: Record<ReceiptId, Receipt> = {
   hist2: buildReceipt(RAW_RECEIPTS.hist2),
 }
 
+/* points already earned across the customer's sample orders */
+const PAST_POINTS = RECEIPT_IDS.reduce((s, id) => s + pointsFor(RECEIPTS[id].total), 0)
+
 const TERMS = [
   "Prices are inclusive of applicable GST.",
   "Exchange and alterations are as per store policy. Please carry this receipt.",
   "Embroidered, zari and silk pieces are best dry cleaned.",
-  "The coupon is valid once, on a single bill, at the store only.",
+  "Coupons are valid once, on a single bill, at the store only.",
+  `${PROGRAM} points are earned on the amount paid and can be redeemed at the billing counter.`,
 ]
 
 /* ------------------------------------------------------------------ */
@@ -313,8 +340,21 @@ export default function Home() {
   const [promoApi, setPromoApi] = useState<CarouselApi>()
   const [promoSlide, setPromoSlide] = useState(0)
 
+  const couponRef = useRef<HTMLDivElement>(null)
+  const [couponIdx, setCouponIdx] = useState(0)
+
+  const [member, setMember] = useState({ name: customerName, mobile: "", email: "" })
+  const [joined, setJoined] = useState(false)
+
   const receipt = RECEIPTS[currentId]
   const itemCount = receipt.items.reduce((s, i) => s + i.qty, 0)
+
+  /* loyalty maths */
+  const earnedHere = pointsFor(receipt.total)
+  const balance = PAST_POINTS + (joined ? WELCOME_BONUS : 0)
+  const nextReward = REWARDS.find((r) => r.at > balance)
+  const tier = [...TIERS].reverse().find((t) => balance >= t.from)?.name ?? "Silver"
+  const progress = nextReward ? Math.min(100, Math.round((balance / nextReward.at) * 100)) : 100
 
   useEffect(() => {
     setStatus(getStoreStatus())
@@ -348,22 +388,6 @@ export default function Home() {
     return () => window.removeEventListener("keydown", onKey)
   }, [showHistory])
 
-  /* Instagram profile embed: load Instagram's embed.js once, then (re)process the markup */
-  useEffect(() => {
-    const w = window as unknown as { instgrm?: { Embeds?: { process: () => void } } }
-    if (w.instgrm?.Embeds) {
-      w.instgrm.Embeds.process()
-      return
-    }
-    if (document.getElementById("ig-embed-js")) return
-    const s = document.createElement("script")
-    s.id = "ig-embed-js"
-    s.src = "https://www.instagram.com/embed.js"
-    s.async = true
-    s.onload = () => w.instgrm?.Embeds?.process()
-    document.body.appendChild(s)
-  }, [])
-
   /* auto-height for WordPress / iframe embedding */
   useEffect(() => {
     const postHeight = () => {
@@ -387,10 +411,10 @@ export default function Home() {
     setToast(m)
     setTimeout(() => setToast(null), 2200)
   }
-  const copyCode = async () => {
+  const copyCode = async (code: string) => {
     try {
-      await navigator.clipboard.writeText(COUPON.code)
-      showToast(`${COUPON.code} copied`)
+      await navigator.clipboard.writeText(code)
+      showToast(`${code} copied`)
     } catch {
       showToast("Press and hold to copy the code")
     }
@@ -402,6 +426,26 @@ export default function Home() {
     setCurrentId(id)
     setShowHistory(false)
     window.scrollTo({ top: 0, behavior: "smooth" })
+  }
+
+  /* coupon scroller */
+  const couponStep = () => {
+    const first = couponRef.current?.firstElementChild as HTMLElement | null
+    return first ? first.offsetWidth + 12 : 280
+  }
+  const scrollCoupons = (dir: 1 | -1) => couponRef.current?.scrollBy({ left: dir * couponStep(), behavior: "smooth" })
+  const onCouponScroll = () => {
+    const el = couponRef.current
+    if (!el) return
+    setCouponIdx(Math.min(COUPONS.length - 1, Math.max(0, Math.round(el.scrollLeft / couponStep()))))
+  }
+
+  const handleJoin = () => {
+    const mobile = member.mobile.replace(/\D/g, "")
+    if (!member.name.trim()) return showToast("Please add your name")
+    if (!/^[6-9]\d{9}$/.test(mobile)) return showToast("Enter a valid 10-digit mobile number")
+    if (member.email.trim() && !/^\S+@\S+\.\S+$/.test(member.email.trim())) return showToast("Please check your email address")
+    setJoined(true)
   }
 
   const handleEmail = () =>
@@ -467,6 +511,9 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
     rating >= 4
       ? ["Styling help", "Fabric and finish", "Collection", "Trial and fit"]
       : ["Fit and sizing", "Waiting time", "Availability", "Billing"]
+
+  const inputCls =
+    "mt-1 w-full rounded-xl border border-[#E3D8C3] bg-white px-3.5 py-2.5 text-[13px] text-[#25123A] outline-none placeholder:text-[#B9AFC4] focus:border-[#33075A] focus:ring-1 focus:ring-[#33075A]"
 
   return (
     <div
@@ -631,61 +678,261 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
             ))}
           </div>
 
-          {/* ============ COUPON ============ */}
-          <div className="relative mx-3 flex overflow-hidden rounded-2xl text-[#25123A]" style={{ background: PAPER }}>
-            <div className="flex w-[34%] flex-col items-center justify-center border-r border-dashed border-[#C99A3B]/60 px-2 py-5 text-center">
-              <span style={DISPLAY} className="text-[38px] font-semibold leading-none text-[#33075A]">{COUPON.amount}</span>
-              <span className="mt-1 text-[11px] text-[#7A6B8A]">off</span>
-            </div>
-            <div className="min-w-0 flex-1 p-4">
-              <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#33075A]">
-                <Gift className="h-3.5 w-3.5" /> A little something for next time
+          {/* ============ FEEDBACK (ivory card) ============ */}
+          <section className="mx-3 rounded-[26px] p-5 text-center text-[#25123A]" style={{ background: PAPER }}>
+            {feedbackDone ? (
+              <div className="py-1">
+                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full" style={{ background: VIOLET }}>
+                  <Check className="h-5 w-5 text-[#EBD39A]" />
+                </div>
+                <div style={DISPLAY} className="mt-3 text-[22px] font-semibold text-[#33075A]">Thank you for telling us</div>
+                {rating >= 4 && (
+                  <button
+                    type="button"
+                    onClick={() => openLink(BRAND.instagram)}
+                    className="mx-auto mt-3 inline-flex items-center gap-2 rounded-full border border-[#B8893A]/60 bg-[#F4ECDA]/70 px-4 py-2 text-[12px] font-medium text-[#33075A]"
+                  >
+                    <Instagram className="h-4 w-4" /> Tag us {BRAND.handle}
+                  </button>
+                )}
               </div>
-              <p className="mt-1 text-[11.5px] leading-snug text-[#5B4A6B]">{COUPON.text}</p>
-              <button
-                type="button"
-                onClick={copyCode}
-                className="mt-2.5 inline-flex items-center gap-2 rounded-lg border border-dashed border-[#B8893A] bg-[#F4ECDA]/70 px-3 py-1.5"
-              >
-                <span className="text-[13px] font-semibold tracking-[0.14em] text-[#33075A]">{COUPON.code}</span>
-                <Copy className="h-3.5 w-3.5 text-[#B8893A]" />
-              </button>
-              <p className="mt-2 text-[10px] text-[#7A6B8A]">{COUPON.valid}. Show this at the billing counter.</p>
-            </div>
-            <span className="absolute left-[34%] top-0 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ background: VIOLET }} />
-            <span className="absolute bottom-0 left-[34%] h-4 w-4 -translate-x-1/2 translate-y-1/2 rounded-full" style={{ background: VIOLET }} />
-          </div>
+            ) : (
+              <>
+                <div style={DISPLAY} className="text-[22px] font-semibold text-[#33075A]">How was your visit?</div>
+                <div className="mt-3 flex justify-center gap-2.5">
+                  {[1, 2, 3, 4, 5].map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      aria-label={`${s} star`}
+                      onClick={() => {
+                        setRating(s)
+                        setTags([])
+                      }}
+                      className="transition-transform active:scale-90"
+                    >
+                      <Star className={`h-8 w-8 ${s <= rating ? "fill-[#D8B15C] text-[#D8B15C]" : "text-[#D9CFE3]"}`} />
+                    </button>
+                  ))}
+                </div>
+                {rating > 0 && (
+                  <>
+                    <div className="mt-4 flex flex-wrap justify-center gap-2">
+                      {feedbackTags.map((t) => (
+                        <button
+                          key={t}
+                          type="button"
+                          onClick={() => setTags((p) => (p.includes(t) ? p.filter((x) => x !== t) : [...p, t]))}
+                          className={`rounded-full border px-3 py-1.5 text-[11.5px] transition ${
+                            tags.includes(t) ? "border-[#33075A] bg-[#33075A] text-[#FBF8F1]" : "border-[#E3D8C3] bg-white text-[#5B4A6B]"
+                          }`}
+                        >
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setFeedbackDone(true)}
+                      className="mt-4 h-10 w-full rounded-full text-[12.5px] font-semibold text-[#EBD39A] transition active:scale-[0.98]"
+                      style={{ background: VIOLET }}
+                    >
+                      Send feedback
+                    </button>
+                  </>
+                )}
+              </>
+            )}
+          </section>
 
-          {/* ============ INSTAGRAM (live embed) ============ */}
-          <section className="mx-3 rounded-[26px] border border-[#D8B15C]/30 bg-white/[0.06] p-4">
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full p-[2px]" style={{ backgroundImage: GOLD_FOIL }}>
-                <span className="flex h-full w-full items-center justify-center rounded-full text-[18px] text-[#EBD39A]" style={{ background: VIOLET }}>
-                  त
-                </span>
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="text-[13px] font-medium">{BRAND.handle}</div>
-                <div className="flex items-center gap-1.5 text-[11px] text-[#FBF8F1]/60">
-                  <span className="relative flex h-1.5 w-1.5">
-                    <span className="absolute inline-flex h-full w-full rounded-full bg-[#EBD39A] opacity-70 motion-safe:animate-ping" />
-                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#EBD39A]" />
-                  </span>
-                  Fresh from the store
+          {/* ============ COUPONS (swipe) ============ */}
+          <section>
+            <div className="mb-2.5 flex items-end justify-between px-6">
+              <div>
+                <div className="text-[10px] font-medium uppercase tracking-[0.25em] text-[#EBD39A]/80">Your offers</div>
+                <div style={DISPLAY} className="text-[22px] font-medium leading-tight">
+                  {COUPONS.length} coupons for next time
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => openLink(BRAND.instagram)}
-                className="rounded-full px-4 py-1.5 text-[11.5px] font-semibold text-[#33075A]"
-                style={{ backgroundImage: GOLD_FOIL }}
-              >
-                Follow
-              </button>
+              <div className="flex gap-1.5">
+                <button type="button" aria-label="Previous coupon" onClick={() => scrollCoupons(-1)} className="flex h-8 w-8 items-center justify-center rounded-full border border-[#D8B15C]/50 text-[#EBD39A] active:bg-white/5">
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button type="button" aria-label="Next coupon" onClick={() => scrollCoupons(1)} className="flex h-8 w-8 items-center justify-center rounded-full border border-[#D8B15C]/50 text-[#EBD39A] active:bg-white/5">
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
             </div>
 
-            {/* Instagram injects its iframe here. dangerouslySetInnerHTML keeps React away from the injected DOM. */}
-            <div className="mt-3.5 overflow-hidden rounded-2xl bg-white" dangerouslySetInnerHTML={{ __html: IG_EMBED_HTML }} />
+            <div
+              ref={couponRef}
+              onScroll={onCouponScroll}
+              className="flex snap-x snap-mandatory scroll-pl-3 gap-3 overflow-x-auto px-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {COUPONS.map((c) => (
+                <div key={c.code} className="relative flex w-[88%] shrink-0 snap-start overflow-hidden rounded-2xl text-[#25123A]" style={{ background: PAPER }}>
+                  <div className="flex w-[32%] flex-col items-center justify-center border-r border-dashed border-[#C99A3B]/60 px-1.5 py-4 text-center">
+                    <span style={DISPLAY} className="text-[28px] font-semibold leading-none text-[#33075A]">{c.amount}</span>
+                    <span className="mt-1 text-[10.5px] leading-tight text-[#7A6B8A]">{c.sub}</span>
+                  </div>
+                  <div className="min-w-0 flex-1 p-3.5">
+                    <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#33075A]">
+                      <Gift className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{c.title}</span>
+                    </div>
+                    <p className="mt-1 text-[11.5px] leading-snug text-[#5B4A6B]">{c.text}</p>
+                    <button
+                      type="button"
+                      onClick={() => copyCode(c.code)}
+                      className="mt-2.5 inline-flex items-center gap-2 rounded-lg border border-dashed border-[#B8893A] bg-[#F4ECDA]/70 px-3 py-1.5"
+                    >
+                      <span className="text-[12.5px] font-semibold tracking-[0.12em] text-[#33075A]">{c.code}</span>
+                      <Copy className="h-3.5 w-3.5 text-[#B8893A]" />
+                    </button>
+                    <p className="mt-2 text-[10px] text-[#7A6B8A]">{c.valid}. Show this at the billing counter.</p>
+                  </div>
+                  <span className="absolute left-[32%] top-0 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ background: VIOLET }} />
+                  <span className="absolute bottom-0 left-[32%] h-4 w-4 -translate-x-1/2 translate-y-1/2 rounded-full" style={{ background: VIOLET }} />
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-2.5 flex justify-center gap-1.5">
+              {COUPONS.map((c, i) => (
+                <span key={c.code} className={`h-1.5 rounded-full transition-all duration-300 ${i === couponIdx ? "w-5 bg-[#EBD39A]" : "w-1.5 bg-white/35"}`} />
+              ))}
+            </div>
+          </section>
+
+          {/* ============ LOYALTY: JOIN FORM ============ */}
+          <section className="mx-3 rounded-[26px] p-5 text-[#25123A]" style={{ background: PAPER }}>
+            {joined ? (
+              <div className="py-1 text-center">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full" style={{ background: VIOLET }}>
+                  <Check className="h-5 w-5 text-[#EBD39A]" />
+                </div>
+                <div style={DISPLAY} className="mt-3 text-[22px] font-semibold text-[#33075A]">
+                  Welcome to the {PROGRAM}, {member.name.trim().split(" ")[0]}
+                </div>
+                <p className="mx-auto mt-1.5 max-w-[260px] text-[12px] leading-relaxed text-[#7A6B8A]">
+                  {WELCOME_BONUS} welcome points have been added. Your points are shown below.
+                </p>
+                <div className="mx-auto mt-3 inline-flex items-center gap-2 rounded-lg border border-dashed border-[#B8893A] bg-[#F4ECDA]/70 px-3 py-1.5">
+                  <span className="text-[10.5px] uppercase tracking-[0.18em] text-[#7A6B8A]">Member ID</span>
+                  <span className="text-[13px] font-semibold tracking-[0.12em] text-[#33075A]">SC-{member.mobile.replace(/\D/g, "").slice(-4)}</span>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="text-[10px] font-medium uppercase tracking-[0.25em] text-[#B8893A]">{PROGRAM}</div>
+                <div style={DISPLAY} className="mt-1 text-[22px] font-semibold leading-tight text-[#33075A]">
+                  Join and earn points on every bill
+                </div>
+                <p className="mt-1.5 text-[12px] leading-relaxed text-[#7A6B8A]">
+                  Earn 1 point for every ₹{POINT_RATE} you spend. 100 points = ₹100 off. Join now for {WELCOME_BONUS} welcome points.
+                </p>
+
+                <div className="mt-4 space-y-3">
+                  {[
+                    { key: "name", label: "Full name", type: "text", ph: "e.g. Riya Sharma", mode: undefined },
+                    { key: "mobile", label: "Mobile number", type: "tel", ph: "10-digit mobile number", mode: "numeric" as const },
+                    { key: "email", label: "Email (optional)", type: "email", ph: "name@email.com", mode: undefined },
+                  ].map((f) => (
+                    <label key={f.key} className="block">
+                      <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-[#7A6B8A]">{f.label}</span>
+                      <input
+                        type={f.type}
+                        inputMode={f.mode}
+                        placeholder={f.ph}
+                        value={member[f.key as "name" | "mobile" | "email"]}
+                        onChange={(e) => {
+                          const v = f.key === "mobile" ? e.target.value.replace(/\D/g, "").slice(0, 10) : e.target.value
+                          setMember((p) => ({ ...p, [f.key]: v }))
+                        }}
+                        className={inputCls}
+                      />
+                    </label>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleJoin}
+                  className="mt-5 h-11 w-full rounded-full text-[12.5px] font-semibold text-[#33075A] transition active:scale-[0.98]"
+                  style={{ backgroundImage: GOLD_FOIL }}
+                >
+                  Join and claim my points
+                </button>
+                <p className="mt-2.5 text-center text-[10px] text-[#9A8DAA]">Free to join. We will only message you about your points and offers.</p>
+              </>
+            )}
+          </section>
+
+          {/* ============ LOYALTY: POINTS ============ */}
+          <section className="relative mx-3 overflow-hidden rounded-[26px] border border-[#D8B15C]/40 p-5" style={{ background: MEMBER_BG }}>
+            <div className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-[#D8B15C]/15 blur-3xl" />
+            <div className="relative">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.25em] text-[#EBD39A]">
+                  <Crown className="h-3.5 w-3.5" /> {PROGRAM}
+                </div>
+                {joined && (
+                  <span className="rounded-full border border-[#D8B15C]/60 px-2.5 py-0.5 text-[10px] font-medium text-[#EBD39A]">{tier} member</span>
+                )}
+              </div>
+
+              {joined ? (
+                <>
+                  <div className="mt-3 flex items-end justify-between gap-3">
+                    <div>
+                      <GoldText className="block text-[54px] font-medium leading-none" style={DISPLAY}>
+                        {balance}
+                      </GoldText>
+                      <div className="mt-1 text-[11.5px] text-[#FBF8F1]/65">points · worth {fmt0(balance)} at the store</div>
+                    </div>
+                    <span className="mb-1 rounded-full bg-[#EBD39A] px-3 py-1 text-[11px] font-semibold text-[#33075A]">+{earnedHere} on this bill</span>
+                  </div>
+
+                  <div className="mt-4">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                      <div className="h-full rounded-full transition-all duration-700" style={{ width: `${progress}%`, backgroundImage: GOLD_FOIL }} />
+                    </div>
+                    <div className="mt-2 text-[11.5px] text-[#FBF8F1]/75">
+                      {nextReward ? `${nextReward.at - balance} more points to unlock ${nextReward.label}` : "You have unlocked every reward"}
+                    </div>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-3 gap-2">
+                    {REWARDS.map((r) => {
+                      const done = balance >= r.at
+                      return (
+                        <div key={r.at} className={`rounded-xl border px-2 py-2.5 text-center ${done ? "border-[#EBD39A]/70 bg-white/10" : "border-white/15"}`}>
+                          <div className="flex items-center justify-center gap-1 text-[13px] font-semibold text-[#EBD39A]">
+                            {done && <Check className="h-3 w-3" />} {r.at}
+                          </div>
+                          <div className="mt-0.5 text-[9.5px] leading-tight text-[#FBF8F1]/65">{r.label}</div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </>
+              ) : (
+                <div className="mt-3 flex items-center gap-4">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#D8B15C]/50">
+                    <Lock className="h-5 w-5 text-[#EBD39A]" />
+                  </div>
+                  <div>
+                    <div className="text-[13px] font-medium">
+                      <GoldText className="text-[26px] font-medium" style={DISPLAY}>{earnedHere}</GoldText> points waiting on this bill
+                    </div>
+                    <p className="mt-0.5 text-[11.5px] leading-snug text-[#FBF8F1]/65">Join above to add them to your balance and see your rewards.</p>
+                  </div>
+                </div>
+              )}
+
+              <p className="mt-4 text-[10.5px] leading-relaxed text-[#FBF8F1]/50">
+                1 point for every ₹{POINT_RATE} spent · 100 points = ₹100 off · Redeem at the billing counter
+              </p>
+            </div>
           </section>
 
           {/* ============ BANNER ============ */}
@@ -714,73 +961,6 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
                 </div>
               </div>
             </Carousel>
-          </section>
-
-          {/* ============ RATING ============ */}
-          <section className="mx-3 rounded-[26px] border border-[#D8B15C]/30 bg-white/[0.06] p-5 text-center">
-            {feedbackDone ? (
-              <div className="py-1">
-                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full" style={{ backgroundImage: GOLD_FOIL }}>
-                  <Check className="h-5 w-5 text-[#33075A]" />
-                </div>
-                <div style={DISPLAY} className="mt-3 text-[22px] font-medium">Thank you for telling us</div>
-                {rating >= 4 && (
-                  <button
-                    type="button"
-                    onClick={() => openLink(BRAND.instagram)}
-                    className="mx-auto mt-3 inline-flex items-center gap-2 rounded-full border border-[#D8B15C]/60 px-4 py-2 text-[12px] text-[#EBD39A]"
-                  >
-                    <Instagram className="h-4 w-4" /> Tag us {BRAND.handle}
-                  </button>
-                )}
-              </div>
-            ) : (
-              <>
-                <div style={DISPLAY} className="text-[22px] font-medium">How was your visit?</div>
-                <div className="mt-3 flex justify-center gap-2.5">
-                  {[1, 2, 3, 4, 5].map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      aria-label={`${s} star`}
-                      onClick={() => {
-                        setRating(s)
-                        setTags([])
-                      }}
-                      className="transition-transform active:scale-90"
-                    >
-                      <Star className={`h-8 w-8 ${s <= rating ? "fill-[#D8B15C] text-[#D8B15C]" : "text-white/30"}`} />
-                    </button>
-                  ))}
-                </div>
-                {rating > 0 && (
-                  <>
-                    <div className="mt-4 flex flex-wrap justify-center gap-2">
-                      {feedbackTags.map((t) => (
-                        <button
-                          key={t}
-                          type="button"
-                          onClick={() => setTags((p) => (p.includes(t) ? p.filter((x) => x !== t) : [...p, t]))}
-                          className={`rounded-full border px-3 py-1.5 text-[11.5px] transition ${
-                            tags.includes(t) ? "border-[#EBD39A] bg-[#EBD39A] text-[#33075A]" : "border-white/25 text-[#FBF8F1]/80"
-                          }`}
-                        >
-                          {t}
-                        </button>
-                      ))}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setFeedbackDone(true)}
-                      className="mt-4 h-10 w-full rounded-full text-[12.5px] font-semibold text-[#33075A] transition active:scale-[0.98]"
-                      style={{ backgroundImage: GOLD_FOIL }}
-                    >
-                      Send feedback
-                    </button>
-                  </>
-                )}
-              </>
-            )}
           </section>
 
           {/* ============ VISIT US ============ */}
