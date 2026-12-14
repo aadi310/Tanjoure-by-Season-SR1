@@ -1,9 +1,9 @@
 "use client"
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect } from "react"
 import type React from "react"
 
 import Image from "next/image"
-import { Poppins } from "next/font/google"
+import { Cormorant_Garamond, Jost } from "next/font/google"
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel"
 import {
   ChevronRight,
@@ -11,72 +11,81 @@ import {
   Download,
   Mail,
   Phone,
-  MessageCircle,
-  History,
   Instagram,
-  Facebook,
-  ExternalLink,
   MapPin,
-  Sparkles,
   Gift,
   Copy,
   Check,
-  X,
-  BadgeCheck,
-  Hand,
-  Package,
-  Clock,
-  ShoppingBag,
-  FileText,
+  Navigation,
+  MessageCircle,
 } from "lucide-react"
 
-const poppins = Poppins({
+/* ------------------------------------------------------------------ */
+/*  OPTION A: "ROYAL VIOLET"                                           */
+/*  The whole page lives on the logo's violet. The bill itself is an   */
+/*  ivory paper slip with scalloped edges, like a boutique bill book.  */
+/* ------------------------------------------------------------------ */
+const display = Cormorant_Garamond({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  variable: "--font-poppins",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-display",
 })
+const body = Jost({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600"],
+  variable: "--font-body",
+})
+const DISPLAY: React.CSSProperties = { fontFamily: "var(--font-display), Georgia, serif" }
 
 /* ------------------------------------------------------------------ */
-/*  BRAND TOKENS                                                       */
-/*  #903535 is Anaar's theme colour (read from shopanaar.com).          */
-/*  Gold / ivory / ink are proposed and must be confirmed with Anaar.   */
+/*  BRAND TOKENS (picked from the logo: violet ground, gold medallion) */
+/*  Please confirm the exact hex values with the brand.                 */
 /* ------------------------------------------------------------------ */
-const GOLD_FOIL = "linear-gradient(135deg,#F1DDA0 0%,#C9A24B 38%,#A9822F 62%,#E7CF8E 100%)"
-const HERO_BG =
-  "radial-gradient(120% 90% at 50% 0%, #7A2A30 0%, #5A1D25 45%, #3A1218 100%)"
+const VIOLET = "#33075A" // page ground (also used for coupon notches)
+const PAPER = "#FBF8F1" // ivory slip
+const GOLD_FOIL = "linear-gradient(135deg,#F3E2B0 0%,#D8B15C 40%,#B8893A 65%,#EBD39A 100%)"
+const HERO_GLOW = "radial-gradient(90% 100% at 50% 0%, #5A1796 0%, rgba(51,7,90,0) 100%)"
 
-/* Anaar logo and banner creatives live in public/images */
-const LOGO_SRC = "/images/Anaar%20Logo.png"
+/* Logo and banners live in public/images (same convention as Anaar) */
+const LOGO_SRC = "/images/Tanjore%20Logo.png"
 
-/* Banner carousel: creatives are 1920 x 755 px. Update the links if the banners point elsewhere. */
-const BANNER_W = 1920
-const BANNER_H = 755
-const BANNERS = [
-  { src: "/images/banner-1.png", alt: "Personalise and customise your Anaar pair", href: "https://shopanaar.com/pages/personalise-customise" },
-  { src: "/images/banner-2.png", alt: "Anaar e-gift cards", href: "https://shopanaar.com/pages/gift-page" },
-  { src: "/images/banner-3.png", alt: "Anaar new arrivals", href: "https://shopanaar.com/collections/new-in" },
-]
+/* Banner creatives: 1200 x 600 px (2:1). Banners link to Instagram only (the brand has no website). */
+const BANNER_W = 1200
+const BANNER_H = 600
 
-/* Boutique details — replace with the store's real values before going live. */
+/* Name follows the logo medallion and the Instagram handle ("Tanjoure"). Change here if the brand prefers another spelling. */
 const STORE = {
-  name: "Anaar",
-  gstin: "29XXXXXXXXXX1Z5",
-  locatorUrl: "https://shopanaar.com/pages/store",
+  name: "Tanjoure by Season",
+  gstin: "07XXXXXXXXXX1Z5", // replace with the store's real GSTIN
+  addressLines: ["8 (Upper Ground Floor), Main Road", "Opposite AGCR Enclave, Shanti Vihar", "Delhi - 110092"],
+  hours: "Mon, Wed to Sun · 10:30 AM to 8:30 PM · Closed on Tuesdays",
+  phone: "", // add the store number (e.g. "+911100000000") to show the Call button
+  phoneLabel: "",
 }
 
 const BRAND = {
-  site: "https://shopanaar.com",
-  instagram: "https://www.instagram.com/worldofanaar/",
-  facebook: "https://www.facebook.com/shopanaar",
-  whatsapp: "https://wa.me/918655978333",
-  phone: "tel:+918655978333",
-  phoneLabel: "+91 86559 78333",
-  email: "mailto:customercare@anaar.in",
-  returnPolicy: "https://shopanaar.com/pages/return-policy",
-  terms: "https://shopanaar.com/pages/terms-of-services",
+  handle: "@tanjourebyseason",
+  instagram: "https://www.instagram.com/tanjourebyseason/",
+  dm: "https://ig.me/m/tanjourebyseason",
+  maps: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    "Tanjoure by Season, 8 Main Road, Opposite AGCR Enclave, Shanti Vihar, Delhi 110092",
+  )}`,
 }
 
-const GST_RATE = 0.18 // footwear priced above ₹2,500 per pair
+const BANNERS = [
+  { src: "/images/banner-1.png", alt: "Wedding season edit: bridal and sangeet outfits" },
+  { src: "/images/banner-2.png", alt: "New festive suits and kurti sets" },
+  { src: "/images/banner-3.png", alt: "Indo-Western co-ord sets" },
+]
+
+/* Replace with the 3 latest posts: save thumbnails in public/images and paste each post's permalink (instagram.com/p/XXXX/). */
+const POSTS = [
+  { src: "/images/insta-1.jpg", alt: "Latest post 1", caption: "Wedding season edit", href: BRAND.instagram },
+  { src: "/images/insta-2.jpg", alt: "Latest post 2", caption: "Festive suits", href: BRAND.instagram },
+  { src: "/images/insta-3.jpg", alt: "Latest post 3", caption: "Sangeet looks", href: BRAND.instagram },
+]
+
+const COUPON = { code: "TANJOURE500", amount: "₹500", text: "off your next bill above ₹5,000", valid: "Valid till 31-01-2027" }
 
 /* ------------------------------------------------------------------ */
 /*  HELPERS                                                            */
@@ -112,284 +121,171 @@ function inrWords(amount: number) {
   return paise ? `${rupeeText} and ${two(paise)} Paise Only` : `${rupeeText} Only`
 }
 
+/* Store open / closed, in IST. Closed on Tuesdays. */
+const OPEN_MIN = 10 * 60 + 30
+const CLOSE_MIN = 20 * 60 + 30
+function getStoreStatus() {
+  const ist = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }))
+  const day = ist.getDay()
+  const mins = ist.getHours() * 60 + ist.getMinutes()
+  if (day === 2) return { open: false, text: "Closed on Tuesdays. Opens tomorrow at 10:30 AM" }
+  if (mins >= OPEN_MIN && mins < CLOSE_MIN) return { open: true, text: "Open now. Closes at 8:30 PM" }
+  if (mins < OPEN_MIN) return { open: false, text: "Opens today at 10:30 AM" }
+  return { open: false, text: `Closed now. Opens ${(day + 1) % 7 === 2 ? "Wednesday" : "tomorrow"} at 10:30 AM` }
+}
+
 /* ------------------------------------------------------------------ */
-/*  DATA  (SKUs / HSN from Anaar's product list; prices from the site)  */
-/*  Sizes are illustrative: the list does not map SKU to size.          */
+/*  DATA (sample). SKUs and prices are illustrative, not the brand's.  */
+/*  GST: 5% up to ₹2,500 per piece, 18% above. Confirm with their CA.  */
 /* ------------------------------------------------------------------ */
 type RawItem = {
   id: number
   name: string
   category: string
+  colour: string
   size: string
   sku: string
   hsn: string
-  price: number
+  price: number // MRP inclusive of GST
   qty: number
 }
-type RawReceipt = {
-  id: string
-  date: string
-  time: string
-  associate: string
-  payment: string
-  items: RawItem[]
+
+const RAW = {
+  id: "TBS-261212-0142",
+  date: "12-12-2026",
+  time: "17:42:08",
+  associate: "Kavita",
+  payment: "PhonePe · UPI",
+  items: [
+    { id: 0, name: "Banarasi Silk Saree", category: "Saree", colour: "Wine with gold zari", size: "Free size", sku: "TBS-SR-0412", hsn: "5007", price: 8990, qty: 1 },
+    { id: 1, name: "Chikankari Kurti Set", category: "Kurti set", colour: "Ivory", size: "M", sku: "TBS-KS-1187", hsn: "6204", price: 3490, qty: 1 },
+    { id: 2, name: "Straight Cotton Suit", category: "Suit set", colour: "Mustard", size: "L", sku: "TBS-SU-0733", hsn: "6204", price: 2190, qty: 1 },
+  ] as RawItem[],
 }
 
-const RAW_RECEIPTS: Record<string, RawReceipt> = {
-  current: {
-    id: "ANR100326101400421",
-    date: "14-10-2026",
-    time: "12:41:18",
-    associate: "Meera Nair",
-    payment: "Google Pay · UPI",
-    items: [
-      { id: 0, name: "Marilyn Wedge Sneakers", category: "Wedge Sneakers", size: "38", sku: "8904430800754", hsn: "64022090", price: 11990, qty: 1 },
-      { id: 1, name: "Raanjhan Platform Sandals", category: "Platforms", size: "39", sku: "8904430816694", hsn: "64022090", price: 14990, qty: 1 },
-      { id: 2, name: "Hyderabad Heera Ballerinas", category: "Ballerinas", size: "37", sku: "8904430836609", hsn: "64041990", price: 4990, qty: 1 },
-    ],
-  },
-  hist1: {
-    id: "ANR100326091700318",
-    date: "17-09-2026",
-    time: "18:05:42",
-    associate: "Ritu Sharma",
-    payment: "Visa •••• 4532",
-    items: [
-      { id: 0, name: "Boogie Woogie Classic Sneakers", category: "Flat Sneakers", size: "38", sku: "8904430807708", hsn: "64022090", price: 8990, qty: 1 },
-      { id: 1, name: "Jaipur Johari Ballerinas", category: "Ballerinas", size: "36", sku: "8904430836388", hsn: "64041990", price: 3990, qty: 1 },
-    ],
-  },
-  hist2: {
-    id: "ANR100326072200207",
-    date: "22-07-2026",
-    time: "15:27:09",
-    associate: "Meera Nair",
-    payment: "Google Pay · UPI",
-    items: [
-      { id: 0, name: "Disco 22 Signature Wedge Sneakers", category: "Wedge Sneakers", size: "38", sku: "8904430800846", hsn: "64022090", price: 9990, qty: 1 },
-    ],
-  },
-}
+const gstRateFor = (price: number) => (price <= 2500 ? 5 : 18)
 
-function buildReceipt(raw: RawReceipt) {
+function buildReceipt(raw: typeof RAW) {
   const items = raw.items.map((it) => {
+    const rate = gstRateFor(it.price)
     const line = it.price * it.qty
-    const base = r2(line / (1 + GST_RATE))
-    return { ...it, line, base, gst: r2(line - base) }
+    const base = r2(line / (1 + rate / 100))
+    return { ...it, rate, line, base, gst: r2(line - base) }
   })
   const total = items.reduce((s, i) => s + i.line, 0)
   const subtotal = r2(items.reduce((s, i) => s + i.base, 0))
-  const tax = r2(total - subtotal)
-  const cgst = r2(tax / 2)
-  const sgst = r2(tax - cgst)
-  return { ...raw, items, total, subtotal, tax, cgst, sgst }
+  const slabs = Array.from(new Set(items.map((i) => i.rate)))
+    .sort((a, b) => a - b)
+    .map((rate) => {
+      const gst = r2(items.filter((i) => i.rate === rate).reduce((s, i) => s + i.gst, 0))
+      const cgst = r2(gst / 2)
+      return { rate, cgst, sgst: r2(gst - cgst) }
+    })
+  return { ...raw, items, total, subtotal, slabs }
 }
-type Receipt = ReturnType<typeof buildReceipt>
+const receipt = buildReceipt(RAW)
 
-const RECEIPTS: Record<string, Receipt> = {
-  current: buildReceipt(RAW_RECEIPTS.current),
-  hist1: buildReceipt(RAW_RECEIPTS.hist1),
-  hist2: buildReceipt(RAW_RECEIPTS.hist2),
-}
-
-const OCCASIONS = [
-  { label: "Wedding", url: "https://shopanaar.com/collections/wedding-footwear-essentials-for-women" },
-  { label: "Sangeet / Cocktail", url: "https://shopanaar.com/collections/sangeet-cocktail-footwear-essentials-for-women" },
-  { label: "Haldi / Mehendi", url: "https://shopanaar.com/collections/haldi-mehendi-footwear-essentials-for-women" },
-  { label: "Engagement / Reception", url: "https://shopanaar.com/collections/engagement-reception-footwear-essentials-for-women" },
-  { label: "Honeymoon", url: "https://shopanaar.com/collections/honeymoon-footwear-essentials-for-women" },
-  { label: "Everyday", url: "https://shopanaar.com/collections/everyday-essentials" },
-]
-
-/* Product images live in public/images and are 1000 x 800 px (5:4) */
-const LOOK_IMG_W = 1000
-const LOOK_IMG_H = 800
-const COMPLETE_THE_LOOK = [
-  { name: "Seaside Dazzler", kind: "Mobile Chain", price: 4990, url: "https://shopanaar.com/collections/mobile-chains", img: "/images/seaside.png" },
-  { name: "Tribe Slingette", kind: "Clutch", price: 11990, url: "https://shopanaar.com/products/tribe-slingette-clutch", img: "/images/tribe.png" },
-  { name: "Maharani Glow", kind: "Charm", price: 1200, url: "https://shopanaar.com/collections/charms", img: "/images/maharani.png" },
-  { name: "Golden Alphabet", kind: "Charm", price: 150, url: "https://shopanaar.com/collections/charms", img: "/images/golden.png" },
-  { name: "Luna Mini Dazzler", kind: "Chain", price: 1990, url: "https://shopanaar.com/collections/mobile-chains", img: "/images/luna.png" },
-]
-
-const CARE_TIPS = [
-  "Keep your pair in the dust bag it came in, away from direct sunlight.",
-  "Wipe gently with a soft, dry cloth. Avoid water on embroidery and embellishments.",
-  "Rotate between pairs so the cushioning and shape stay fresh.",
+const TERMS = [
+  "Prices are inclusive of applicable GST.",
+  "Exchange and alterations are as per store policy. Please carry this receipt.",
+  "Embroidered, zari and silk pieces are best dry cleaned.",
+  "The coupon is valid once, on a single bill, at the store only.",
 ]
 
 /* ------------------------------------------------------------------ */
-/*  SMALL PRESENTATIONAL PIECES                                        */
+/*  SMALL PIECES                                                       */
 /* ------------------------------------------------------------------ */
-function GoldText({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+function GoldText({ children, className = "", style }: { children: React.ReactNode; className?: string; style?: React.CSSProperties }) {
   return (
     <span
       className={className}
-      style={{ backgroundImage: GOLD_FOIL, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}
+      style={{ ...style, backgroundImage: GOLD_FOIL, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}
     >
       {children}
     </span>
   )
 }
 
-function Diamond({ className = "" }: { className?: string }) {
-  return <span className={`inline-block h-1.5 w-1.5 rotate-45 bg-[#C9A24B] ${className}`} />
-}
-
-function SectionTitle({ eyebrow, title, right }: { eyebrow: string; title: string; right?: React.ReactNode }) {
+/* Scalloped edge for the paper slip */
+function Scallop({ position }: { position: "top" | "bottom" }) {
+  const y = position === "top" ? "0" : "12px"
   return (
-    <div className="flex items-end justify-between mb-5">
-      <div>
-        <div className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.3em] text-[#B08A35]">
-          <Diamond />
-          {eyebrow}
-        </div>
-        <h3 className="mt-1.5 text-[21px] font-light leading-tight tracking-[0.01em] text-[#2A1A1A]">{title}</h3>
-      </div>
-      {right}
-    </div>
+    <div
+      aria-hidden="true"
+      className="h-3 w-full"
+      style={{ background: `radial-gradient(circle at 8px ${y}, transparent 7px, ${PAPER} 7.5px) 0 0 / 16px 12px repeat-x` }}
+    />
   )
 }
 
-function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+/* Paid seal echoing the logo medallion: the name runs around the ring, a four-petal flower in the centre */
+function PaidSeal({ size = 84 }: { size?: number }) {
+  const petals = [0, 45, 90, 135]
   return (
-    <section
-      className={`mx-3 rounded-[28px] border border-[#E9DFCF] bg-[#FFFDF8] shadow-[0_14px_34px_-22px_rgba(58,18,24,0.45)] ${className}`}
-    >
-      {children}
-    </section>
-  )
-}
-
-function GoldRule() {
-  return (
-    <div className="flex items-center gap-3 px-1">
-      <span className="h-px flex-1 bg-gradient-to-r from-transparent via-[#C9A24B]/70 to-transparent" />
-      <Diamond />
-      <span className="h-px flex-1 bg-gradient-to-r from-transparent via-[#C9A24B]/70 to-transparent" />
-    </div>
-  )
-}
-
-function JaliPattern() {
-  return (
-    <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.09]" aria-hidden="true">
+    <svg viewBox="0 0 100 100" width={size} height={size} className="shrink-0" style={{ transform: "rotate(-8deg)" }} role="img" aria-label="Paid">
       <defs>
-        <pattern id="anaarJali" width="38" height="38" patternUnits="userSpaceOnUse">
-          <path d="M19 2 L36 19 L19 36 L2 19 Z" fill="none" stroke="#E7CF8E" strokeWidth="0.8" />
-          <path d="M19 10 L28 19 L19 28 L10 19 Z" fill="none" stroke="#E7CF8E" strokeWidth="0.6" />
-          <circle cx="19" cy="19" r="1.8" fill="#E7CF8E" />
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill="url(#anaarJali)" />
-    </svg>
-  )
-}
-
-/* Circular "paid" stamp: concentric rings, WITH LOVE on the top arc, ANAAR on the bottom arc */
-function PaidSeal({ size = 72 }: { size?: number }) {
-  return (
-    <svg
-      viewBox="0 0 100 100"
-      width={size}
-      height={size}
-      className="shrink-0"
-      style={{ transform: "rotate(-8deg)" }}
-      role="img"
-      aria-label="Paid"
-    >
-      <defs>
-        <linearGradient id="anaarSealFoil" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#F1DDA0" />
-          <stop offset="50%" stopColor="#C9A24B" />
-          <stop offset="100%" stopColor="#E7CF8E" />
+        <linearGradient id="tbsSeal" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#F3E2B0" />
+          <stop offset="50%" stopColor="#D8B15C" />
+          <stop offset="100%" stopColor="#EBD39A" />
         </linearGradient>
-        {/* top text reads left to right over the top, glyphs point outward */}
-        <path id="anaarSealTop" d="M 18.5,50 A 31.5,31.5 0 0 1 81.5,50" fill="none" />
-        {/* bottom text reads left to right under the bottom, glyphs stay upright */}
-        <path id="anaarSealBottom" d="M 14,50 A 36,36 0 0 0 86,50" fill="none" />
+        <path id="tbsRing" d="M 50,50 m -37,0 a 37,37 0 1,1 74,0 a 37,37 0 1,1 -74,0" fill="none" />
       </defs>
-
-      <circle cx="50" cy="50" r="48" fill="rgba(58,18,24,0.55)" />
-      <circle cx="50" cy="50" r="46.5" fill="none" stroke="url(#anaarSealFoil)" strokeWidth="1.6" strokeDasharray="1.2 2.8" strokeLinecap="round" />
-      <circle cx="50" cy="50" r="41" fill="none" stroke="url(#anaarSealFoil)" strokeWidth="1.2" />
-      <circle cx="50" cy="50" r="26" fill="none" stroke="url(#anaarSealFoil)" strokeWidth="1" />
-
-      <text fontSize="6.6" fontWeight="600" fill="#F1DDA0" letterSpacing="1.8" style={{ fontFamily: "var(--font-poppins)" }}>
-        <textPath href="#anaarSealTop" startOffset="50%" textAnchor="middle">WITH LOVE</textPath>
+      <circle cx="50" cy="50" r="48" fill="rgba(20,2,40,0.45)" />
+      <circle cx="50" cy="50" r="47" fill="none" stroke="url(#tbsSeal)" strokeWidth="1.2" />
+      <circle cx="50" cy="50" r="28" fill="none" stroke="url(#tbsSeal)" strokeWidth="0.9" />
+      <text fontSize="7" fontWeight="500" fill="#EBD39A" style={{ fontFamily: "var(--font-body)" }}>
+        <textPath href="#tbsRing" textLength="228" lengthAdjust="spacing">TANJOURE · BY SEASON · TANJOURE · BY SEASON ·</textPath>
       </text>
-      <text fontSize="6.6" fontWeight="600" fill="#F1DDA0" letterSpacing="1.8" style={{ fontFamily: "var(--font-poppins)" }}>
-        <textPath href="#anaarSealBottom" startOffset="50%" textAnchor="middle">ANAAR</textPath>
-      </text>
-
-      {/* separators between the two arcs */}
-      <path d="M 10.2 50 l 2.4 -2.2 l 2.4 2.2 l -2.4 2.2 z" fill="#E7CF8E" transform="translate(2.4 0)" />
-      <path d="M 10.2 50 l 2.4 -2.2 l 2.4 2.2 l -2.4 2.2 z" fill="#E7CF8E" transform="translate(74.8 0)" />
-
-      <text x="50" y="55.2" fontSize="14" fontWeight="700" fill="url(#anaarSealFoil)" textAnchor="middle" letterSpacing="1.4" style={{ fontFamily: "var(--font-poppins)" }}>
+      <g transform="translate(50 40)" fill="none" stroke="url(#tbsSeal)" strokeWidth="1">
+        {petals.map((a) => (
+          <ellipse key={a} cx="0" cy="0" rx="4" ry="11" transform={`rotate(${a})`} />
+        ))}
+      </g>
+      <text x="50" y="68" fontSize="9.5" fontWeight="600" fill="url(#tbsSeal)" textAnchor="middle" letterSpacing="2" style={{ fontFamily: "var(--font-body)" }}>
         PAID
       </text>
-      <path d="M 40 60.5 H 60" stroke="url(#anaarSealFoil)" strokeWidth="0.8" strokeLinecap="round" />
     </svg>
   )
+}
+
+function Dashed() {
+  return <div className="border-t border-dashed border-[#C99A3B]/55" />
 }
 
 /* ------------------------------------------------------------------ */
 /*  PAGE                                                               */
 /* ------------------------------------------------------------------ */
 export default function Home() {
-  const customerName = "Ananya"
-
-  const [currentReceiptId, setCurrentReceiptId] = useState<string>("current")
-  const [expandedProducts, setExpandedProducts] = useState<number[]>([])
-  const [expandedItemFeedback, setExpandedItemFeedback] = useState<number[]>([])
-  const [itemFeedback, setItemFeedback] = useState<Record<number, { rating?: number; tags?: string[] }>>({})
-  const [submittedItemFeedback, setSubmittedItemFeedback] = useState<Record<number, boolean>>({})
-
-  const [showHistory, setShowHistory] = useState(false)
-  const [showTerms, setShowTerms] = useState(false)
-  const [showCare, setShowCare] = useState(false)
-  const [showStore, setShowStore] = useState(false)
-
-  const [rating, setRating] = useState(0)
-  const [selectedTags, setSelectedTags] = useState<string[]>([])
-  const [feedbackText, setFeedbackText] = useState("")
-  const [feedbackSubmitted, setFeedbackSubmitted] = useState(false)
-
-  const [tribe, setTribe] = useState({ name: customerName, mobile: "", email: "" })
-  const [tribeSubmitted, setTribeSubmitted] = useState(false)
-  const [toast, setToast] = useState<string | null>(null)
-
-  const [promoApi, setPromoApi] = useState<CarouselApi>()
-  const [promoSlide, setPromoSlide] = useState(0)
-  const receiptContainerRef = useRef<HTMLDivElement>(null)
-
-  const receipt = RECEIPTS[currentReceiptId]
+  const customerName = "Riya"
   const itemCount = receipt.items.reduce((s, i) => s + i.qty, 0)
 
-  /* auto-play promo carousel */
+  const [expanded, setExpanded] = useState<number[]>([])
+  const [rating, setRating] = useState(0)
+  const [tags, setTags] = useState<string[]>([])
+  const [feedbackDone, setFeedbackDone] = useState(false)
+  const [showTerms, setShowTerms] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
+  const [status, setStatus] = useState<{ open: boolean; text: string } | null>(null)
+  const [promoApi, setPromoApi] = useState<CarouselApi>()
+  const [promoSlide, setPromoSlide] = useState(0)
+
+  useEffect(() => {
+    setStatus(getStoreStatus())
+    const id = setInterval(() => setStatus(getStoreStatus()), 60000)
+    return () => clearInterval(id)
+  }, [])
+
   useEffect(() => {
     if (!promoApi) return
     const id = setInterval(() => promoApi.scrollNext(), 4500)
-    return () => clearInterval(id)
-  }, [promoApi])
-
-  useEffect(() => {
-    if (!promoApi) return
     const onSelect = () => setPromoSlide(promoApi.selectedScrollSnap())
     promoApi.on("select", onSelect)
     return () => {
+      clearInterval(id)
       promoApi.off("select", onSelect)
     }
   }, [promoApi])
-
-  /* reset per-receipt UI state when switching receipts */
-  useEffect(() => {
-    setItemFeedback({})
-    setExpandedItemFeedback([])
-    setSubmittedItemFeedback({})
-    setExpandedProducts([])
-  }, [currentReceiptId])
 
   /* auto-height for WordPress / iframe embedding */
   useEffect(() => {
@@ -397,8 +293,7 @@ export default function Home() {
       const marker = document.getElementById("height-marker")
       if (marker && window.parent) {
         const rect = marker.getBoundingClientRect()
-        const newHeight = Math.ceil(rect.top + rect.height + window.scrollY)
-        window.parent.postMessage({ frameHeight: newHeight }, "*")
+        window.parent.postMessage({ frameHeight: Math.ceil(rect.top + rect.height + window.scrollY) }, "*")
       }
     }
     postHeight()
@@ -411,445 +306,335 @@ export default function Home() {
     }
   }, [])
 
-  const showToast = (message: string) => {
-    setToast(message)
+  const showToast = (m: string) => {
+    setToast(m)
     setTimeout(() => setToast(null), 2200)
   }
-
-  const copyCode = async (code: string) => {
+  const copyCode = async () => {
     try {
-      await navigator.clipboard.writeText(code)
-      showToast(`${code} copied`)
+      await navigator.clipboard.writeText(COUPON.code)
+      showToast(`${COUPON.code} copied`)
     } catch {
       showToast("Press and hold to copy the code")
     }
   }
+  const toggle = (id: number) => setExpanded((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
+  const openLink = (url: string) => window.open(url, "_blank", "noopener,noreferrer")
 
-  const toggleProduct = (id: number) =>
-    setExpandedProducts((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
+  const handleEmail = () =>
+    window.open(`mailto:?subject=${encodeURIComponent("Your Tanjoure by Season receipt")}&body=${encodeURIComponent(`Receipt no. ${receipt.id}`)}`)
 
-  const toggleItemFeedback = (id: number) =>
-    setExpandedItemFeedback((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
-
-  const setItemRating = (id: number, value: number) =>
-    setItemFeedback((p) => ({ ...p, [id]: { ...p[id], rating: value } }))
-
-  const toggleItemTag = (id: number, tag: string) =>
-    setItemFeedback((p) => {
-      const tags = p[id]?.tags || []
-      return { ...p, [id]: { ...p[id], tags: tags.includes(tag) ? tags.filter((t) => t !== tag) : [...tags, tag] } }
-    })
-
-  const submitItemFeedback = (id: number) => {
-    if (!itemFeedback[id]?.rating) return
-    setSubmittedItemFeedback((p) => ({ ...p, [id]: true }))
-    setExpandedItemFeedback((p) => p.filter((x) => x !== id))
-  }
-
-  const handleFeedbackSubmit = () => {
-    if (!rating) return
-    setFeedbackSubmitted(true)
-  }
-
-  const handleTribeSubmit = () => {
-    if (!tribe.name.trim() || !tribe.mobile.trim()) {
-      showToast("Please add your name and mobile number")
-      return
-    }
-    setTribeSubmitted(true)
-  }
-
-  const handleEmailReceipt = () =>
-    window.open(`mailto:?subject=${encodeURIComponent("Your Anaar receipt")}&body=${encodeURIComponent(`Receipt no. ${receipt.id}`)}`)
-
-  const handleDownloadReceipt = () => {
+  const handleDownload = () => {
     const rows = receipt.items
       .map(
-        (it) => `
-<tr>
-  <td>
-    <div class="item-name">${it.name}</div>
-    <div class="item-meta">${it.category} · Size ${it.size}<br>SKU ${it.sku} · HSN ${it.hsn}</div>
-  </td>
-  <td class="c">${it.qty}</td>
-  <td class="r">${fmt(it.base)}</td>
-  <td class="r">${fmt(it.gst)}</td>
-  <td class="r"><strong>${fmt(it.line)}</strong></td>
-</tr>`,
+        (it) => `<tr>
+<td><div class="n">${it.name}</div><div class="m">${it.category} · ${it.colour} · Size ${it.size}<br>SKU ${it.sku} · HSN ${it.hsn}</div></td>
+<td class="c">${it.qty}</td><td class="r">${fmt(it.base)}</td><td class="r">${it.rate}%</td><td class="r">${fmt(it.gst)}</td><td class="r"><b>${fmt(it.line)}</b></td></tr>`,
       )
       .join("")
-
-    const html = `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<title>Anaar Tax Invoice ${receipt.id}</title>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    const taxRows = receipt.slabs
+      .map((s) => `<div><span>CGST ${s.rate / 2}%</span><span>${fmt(s.cgst)}</span></div><div><span>SGST ${s.rate / 2}%</span><span>${fmt(s.sgst)}</span></div>`)
+      .join("")
+    const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Tax Invoice ${receipt.id}</title>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-*{margin:0;padding:0;box-sizing:border-box;}
-body{font-family:'Poppins',sans-serif;font-size:13px;color:#1E1616;background:#fff;width:800px;margin:0 auto;padding:32px;}
-.head{text-align:center;padding:22px 0 18px;background:#3A1218;border-bottom:3px solid #C9A24B;margin-bottom:22px;}
-.head p{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#E7CF8E;margin-top:10px;}
-.meta{display:flex;justify-content:space-between;font-size:12px;line-height:1.8;margin-bottom:22px;}
-.meta .r{text-align:right;}
-.cust{background:#FAF6EE;border-left:3px solid #C9A24B;padding:14px 16px;margin-bottom:22px;font-size:12px;color:#5b4b45;}
-.cust strong{color:#903535;font-weight:500;}
-table{width:100%;border-collapse:collapse;margin-bottom:22px;}
-th{background:#903535;color:#F1DDA0;font-weight:500;text-transform:uppercase;letter-spacing:1px;font-size:10px;padding:11px 8px;text-align:left;}
-th.c,td.c{text-align:center;} th.r,td.r{text-align:right;}
-td{padding:14px 8px;border-bottom:1px solid #E9DFCF;vertical-align:top;font-size:12px;}
-.item-name{font-weight:500;font-size:13px;}
-.item-meta{font-size:10.5px;color:#8A7B72;margin-top:4px;line-height:1.7;}
-.totals{margin-left:auto;width:280px;}
-.totals div{display:flex;justify-content:space-between;margin-bottom:8px;font-size:12px;color:#5b4b45;}
-.totals .grand{font-size:17px;font-weight:600;color:#903535;border-top:1px solid #C9A24B;padding-top:10px;margin-top:10px;}
-.words{margin-top:14px;font-size:11px;color:#5b4b45;}
-.foot{text-align:center;margin-top:34px;padding-top:20px;border-top:1px dashed #C9A24B;font-size:11px;color:#8A7B72;line-height:1.9;}
-.foot strong{color:#903535;font-weight:500;}
-@media print{body{-webkit-print-color-adjust:exact;width:100%;padding:0;}}
-</style>
-</head>
-<body>
-<div class="head"><img src="${window.location.origin}${LOGO_SRC}" alt="Anaar" style="height:44px;width:auto;display:inline-block;"><p>Tax Invoice</p></div>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Jost',sans-serif;font-size:13px;color:#25123A;width:800px;margin:0 auto;padding:32px;background:#fff}
+.head{text-align:center;padding:22px 0 16px;background:#33075A;border-bottom:3px solid #D8B15C;margin-bottom:22px}
+.head p{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#EBD39A;margin-top:10px}
+.meta{display:flex;justify-content:space-between;line-height:1.8;font-size:12px;margin-bottom:20px}.meta .r{text-align:right}
+table{width:100%;border-collapse:collapse;margin-bottom:20px}
+th{background:#33075A;color:#EBD39A;font-weight:500;font-size:10px;letter-spacing:1px;text-transform:uppercase;padding:10px 8px;text-align:left}
+th.c,td.c{text-align:center}th.r,td.r{text-align:right}
+td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size:12px}
+.n{font-weight:500;font-size:13px}.m{font-size:10.5px;color:#7A6B8A;margin-top:4px;line-height:1.7}
+.t{margin-left:auto;width:290px}.t div{display:flex;justify-content:space-between;margin-bottom:7px;font-size:12px;color:#5b4a6b}
+.t .g{font-size:17px;font-weight:600;color:#33075A;border-top:1px solid #D8B15C;padding-top:10px;margin-top:10px}
+.w{margin-top:12px;font-size:11px;color:#5b4a6b}
+.f{text-align:center;margin-top:30px;padding-top:18px;border-top:1px dashed #D8B15C;font-size:11px;color:#7A6B8A;line-height:1.9}
+@media print{body{-webkit-print-color-adjust:exact;width:100%;padding:0}}
+</style></head><body>
+<div class="head"><img src="${window.location.origin}${LOGO_SRC}" alt="${STORE.name}" style="height:58px;width:auto"><p>Tax Invoice</p></div>
 <div class="meta">
-  <div><strong>${STORE.name}</strong><br>GSTIN: ${STORE.gstin}<br>Styled by ${receipt.associate}</div>
-  <div class="r">Receipt no. <strong>${receipt.id}</strong><br>${receipt.date} · ${receipt.time}<br>Paid via ${receipt.payment}</div>
-</div>
-<div class="cust"><strong>${customerName}</strong>, thank you for choosing Anaar. This receipt is your proof of purchase for exchanges and care.</div>
-<table>
-  <thead><tr><th>Piece</th><th class="c">Qty</th><th class="r">Taxable</th><th class="r">GST 18%</th><th class="r">Amount</th></tr></thead>
-  <tbody>${rows}</tbody>
-</table>
-<div class="totals">
-  <div><span>Subtotal (excl. GST)</span><span>${fmt(receipt.subtotal)}</span></div>
-  <div><span>CGST 9%</span><span>${fmt(receipt.cgst)}</span></div>
-  <div><span>SGST 9%</span><span>${fmt(receipt.sgst)}</span></div>
-  <div class="grand"><span>Total paid</span><span>${fmt(receipt.total)}</span></div>
-</div>
-<p class="words">Amount in words: ${inrWords(receipt.total)}</p>
-<div class="foot">
-  <strong>Handcrafted with love, made for the occasion.</strong><br>
-  shopanaar.com · @worldofanaar · customercare@anaar.in · ${BRAND.phoneLabel}<br>
-  Powered by RDEP Smart Receipts
-</div>
-</body>
-</html>`
-
-    const blob = new Blob([html], { type: "text/html" })
-    const url = URL.createObjectURL(blob)
+<div><b>${STORE.name}</b><br>${STORE.addressLines.join(", ")}<br>GSTIN: ${STORE.gstin}<br>Styled by ${receipt.associate}</div>
+<div class="r">Receipt no. <b>${receipt.id}</b><br>${receipt.date} · ${receipt.time}<br>Paid via ${receipt.payment}</div></div>
+<table><thead><tr><th>Piece</th><th class="c">Qty</th><th class="r">Taxable</th><th class="r">GST</th><th class="r">Tax</th><th class="r">Amount</th></tr></thead><tbody>${rows}</tbody></table>
+<div class="t"><div><span>Subtotal (excl. GST)</span><span>${fmt(receipt.subtotal)}</span></div>${taxRows}<div class="g"><span>Total paid</span><span>${fmt(receipt.total)}</span></div></div>
+<p class="w">Amount in words: ${inrWords(receipt.total)}</p>
+<div class="f"><b>${STORE.name}</b> · ${BRAND.handle}<br>Open Mon, Wed to Sun, 10:30 AM to 8:30 PM · Closed on Tuesdays<br>Powered by RDEP Smart Receipts</div>
+</body></html>`
+    const url = URL.createObjectURL(new Blob([html], { type: "text/html" }))
     const a = document.createElement("a")
     a.href = url
-    a.download = `Anaar_Receipt_${receipt.id}.html`
+    a.download = `Tanjoure_Receipt_${receipt.id}.html`
     document.body.appendChild(a)
     a.click()
     document.body.removeChild(a)
     URL.revokeObjectURL(url)
   }
 
-  const openLink = (url: string) => window.open(url, "_blank", "noopener,noreferrer")
-
-  const historyList = (["current", "hist1", "hist2"] as const).map((id) => ({
-    id,
-    date: RECEIPTS[id].date,
-    pieces: RECEIPTS[id].items.reduce((s, i) => s + i.qty, 0),
-    amount: RECEIPTS[id].total,
-  }))
-
   const feedbackTags =
     rating >= 4
-      ? ["Boutique experience", "Craftsmanship", "Comfort", "Design & detailing", "Packaging", "Styling help"]
-      : ["Fit & sizing", "Comfort", "Waiting time", "Product availability", "Checkout", "Styling help"]
+      ? ["Styling help", "Fabric and finish", "Collection", "Trial and fit"]
+      : ["Fit and sizing", "Waiting time", "Availability", "Billing"]
 
   return (
-    <div className={`${poppins.variable} ${poppins.className} min-h-screen flex justify-center bg-[#F1E9DB]`}>
+    <div className={`${display.variable} ${body.variable} flex min-h-screen justify-center`} style={{ background: VIOLET }}>
       <div
         id="receipt-root"
-        ref={receiptContainerRef}
-        className="relative mx-auto w-full max-w-md overflow-hidden bg-[#FAF6EE] shadow-xl"
-        style={{ fontFamily: "var(--font-poppins)" }}
+        className="relative mx-auto w-full max-w-md overflow-hidden text-[#FBF8F1]"
+        style={{ background: VIOLET, fontFamily: "var(--font-body), system-ui, sans-serif" }}
       >
-        <div className="flex w-full flex-col gap-4 pb-6 pt-4">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[460px]" style={{ background: HERO_GLOW }} />
+
+        <div className="relative flex flex-col gap-5 pb-8">
           {/* ============ HERO ============ */}
-          <section className="relative mx-3 overflow-hidden rounded-[28px] text-[#FAF6EE]" style={{ background: HERO_BG }}>
-            <JaliPattern />
-            <div className="absolute -top-16 left-1/2 h-44 w-44 -translate-x-1/2 rounded-full bg-[#C9A24B]/20 blur-3xl" />
-            <div className="pointer-events-none absolute inset-[8px] rounded-[21px] border border-[#C9A24B]/35" />
-
-            <div className="relative z-10 px-6 pb-6 pt-7 text-center">
-              <Image
-                src={LOGO_SRC}
-                alt="Anaar"
-                width={320}
-                height={160}
-                priority
-                className="mx-auto h-[68px] w-auto"
-              />
-
-              <h1 className="mt-4 text-[20px] font-light leading-snug tracking-[0.01em]">
-                Thank you for shopping, <span className="font-medium">{customerName}</span>
-              </h1>
-
-              {/* amount + paid stamp */}
-              <div className="mt-4 flex items-center justify-between gap-3 rounded-[20px] border border-[#C9A24B]/45 bg-black/15 px-5 py-4 text-left backdrop-blur-sm">
-                <div className="min-w-0">
-                  <div className="text-[10px] font-medium uppercase tracking-[0.3em] text-[#E7CF8E]/80">Amount paid</div>
-                  <GoldText className="mt-1 block text-[36px] font-light leading-none tracking-tight">
-                    {fmt0(receipt.total)}
-                  </GoldText>
-                  <div className="mt-2 text-[11px] text-[#FAF6EE]/55">
-                    Inclusive of GST · {itemCount} {itemCount === 1 ? "piece" : "pieces"}
-                  </div>
+          <section className="px-6 pt-9 text-center">
+            <Image src={LOGO_SRC} alt={STORE.name} width={480} height={300} priority className="mx-auto h-[88px] w-auto" />
+            <p className="mt-5 text-[13px] font-light text-[#FBF8F1]/75">Thank you for shopping with us, {customerName}</p>
+            <div className="mt-5 flex items-center justify-center gap-5">
+              <div className="text-left">
+                <div className="text-[12px] text-[#EBD39A]/80">Amount paid</div>
+                <GoldText className="block text-[56px] font-medium leading-[0.95]" style={DISPLAY}>
+                  {fmt0(receipt.total)}
+                </GoldText>
+                <div className="mt-2 text-[11.5px] text-white/55">
+                  Inclusive of GST · {itemCount} {itemCount === 1 ? "piece" : "pieces"}
                 </div>
-                <PaidSeal size={76} />
               </div>
+              <PaidSeal size={88} />
             </div>
           </section>
 
-          {/* ============ RECEIPT DETAILS (invitation card) ============ */}
-          <Card className="p-2">
-            <div className="rounded-[22px] border border-[#C9A24B]/45 p-4">
-              <div className="flex items-start gap-4">
-                <div className="shrink-0 text-center">
-                  <div className="rounded-2xl border border-[#E9DFCF] bg-white p-2">
-                    <Image
-                      src="/images/design-mode/800px-QR_code_for_mobile_English_Wikipedia.svg.png"
-                      alt="Receipt QR code"
-                      width={64}
-                      height={64}
-                    />
-                  </div>
-                  <div className="mt-1.5 text-[8px] font-medium uppercase tracking-[0.2em] text-[#B08A35]">At the boutique</div>
-                </div>
-
-                <dl className="min-w-0 flex-1 space-y-2.5 text-[12px]">
+          {/* ============ PAPER SLIP ============ */}
+          <div className="mx-3 text-[#25123A]">
+            <Scallop position="top" />
+            <div className="px-5 pb-1 pt-3" style={{ background: PAPER }}>
+              <div className="flex items-start justify-between gap-4">
+                <dl className="min-w-0 flex-1 space-y-1.5 text-[12px]">
                   {[
                     ["Receipt no.", receipt.id],
                     ["Date", `${receipt.date} · ${receipt.time}`],
-                    ["Boutique", STORE.name],
                     ["Styled by", receipt.associate],
                   ].map(([k, v]) => (
                     <div key={k} className="flex items-baseline justify-between gap-3">
-                      <dt className="text-[10px] uppercase tracking-[0.18em] text-[#8A7B72]">{k}</dt>
-                      <dd className="truncate text-right font-medium text-[#2A1A1A]">{v}</dd>
+                      <dt className="text-[11px] text-[#7A6B8A]">{k}</dt>
+                      <dd className="truncate text-right font-medium">{v}</dd>
                     </div>
                   ))}
                 </dl>
+                <div className="shrink-0 rounded-lg border border-[#E8DEC9] bg-white p-1.5">
+                  <Image src="/images/design-mode/800px-QR_code_for_mobile_English_Wikipedia.svg.png" alt="Receipt QR code" width={52} height={52} />
+                </div>
               </div>
-            </div>
-          </Card>
 
-          {/* ============ YOUR PIECES ============ */}
-          <Card className="p-5">
-            <SectionTitle
-              eyebrow="Your order"
-              title="Your Pieces"
-              right={
-                <span className="rounded-full border border-[#C9A24B]/60 bg-[#FAF6EE] px-3 py-1 text-[10px] font-medium uppercase tracking-[0.18em] text-[#8A6A22]">
-                  {itemCount} {itemCount === 1 ? "item" : "items"}
-                </span>
-              }
-            />
+              <div className="my-4">
+                <Dashed />
+              </div>
 
-            <div className="space-y-3">
-              {receipt.items.map((item) => {
-                const open = expandedProducts.includes(item.id)
-                const fbOpen = expandedItemFeedback.includes(item.id)
-                return (
-                  <div key={item.id} className="rounded-[22px] border border-[#EDE3D2] bg-[#FBF7EE] p-3.5">
-                    <button
-                      type="button"
-                      onClick={() => toggleProduct(item.id)}
-                      aria-expanded={open}
-                      className="flex w-full items-center gap-3 text-left"
-                    >
-                      <div
-                        className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl border border-[#C9A24B]/60"
-                        style={{ background: "linear-gradient(145deg,#7A2A30,#3A1218)" }}
-                      >
-                        <GoldText className="text-[22px] font-light">{item.name.charAt(0)}</GoldText>
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-[14px] font-medium leading-snug text-[#2A1A1A]">{item.name}</div>
-                        <div className="mt-1 text-[11px] text-[#8A7B72]">
-                          {item.category} · Size {item.size}
+              {/* pieces */}
+              <div className="divide-y divide-[#EFE6D3]">
+                {receipt.items.map((item) => {
+                  const open = expanded.includes(item.id)
+                  return (
+                    <div key={item.id} className="py-3">
+                      <button type="button" onClick={() => toggle(item.id)} aria-expanded={open} className="flex w-full items-start gap-3 text-left">
+                        <div className="min-w-0 flex-1">
+                          <div style={DISPLAY} className="text-[19px] font-semibold leading-tight text-[#33075A]">
+                            {item.name}
+                          </div>
+                          <div className="mt-1 text-[11.5px] text-[#7A6B8A]">
+                            {item.category} · {item.colour} · Size {item.size}
+                          </div>
                         </div>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-[10.5px] text-[#8A7B72]">Qty {item.qty}</div>
-                        <div className="mt-0.5 text-[14px] font-semibold text-[#903535]">{fmt0(item.line)}</div>
-                      </div>
-                      <ChevronRight className={`h-4 w-4 shrink-0 text-[#B08A35] transition-transform duration-200 ${open ? "rotate-90" : ""}`} />
-                    </button>
-
-                    {open && (
-                      <div className="mt-3.5 border-t border-dashed border-[#D9C79B] pt-3.5">
-                        <div className="grid grid-cols-2 gap-x-4 gap-y-3 text-[11.5px]">
+                        <div className="text-right">
+                          <div className="text-[14px] font-semibold">{fmt0(item.line)}</div>
+                          {item.qty > 1 && <div className="text-[10.5px] text-[#7A6B8A]">Qty {item.qty}</div>}
+                        </div>
+                        <ChevronRight className={`mt-1 h-4 w-4 shrink-0 text-[#B8893A] transition-transform duration-200 ${open ? "rotate-90" : ""}`} />
+                      </button>
+                      {open && (
+                        <div className="mt-3 grid grid-cols-4 gap-2 rounded-xl bg-[#F4ECDA]/70 px-3 py-2.5 text-[11px]">
                           {[
                             ["SKU", item.sku],
                             ["HSN", item.hsn],
-                            ["Taxable value", fmt(item.base)],
-                            ["GST @ 18%", fmt(item.gst)],
+                            ["Taxable", fmt(item.base)],
+                            [`GST ${item.rate}%`, fmt(item.gst)],
                           ].map(([k, v]) => (
-                            <div key={k}>
-                              <div className="text-[9.5px] uppercase tracking-[0.18em] text-[#8A7B72]">{k}</div>
-                              <div className="mt-0.5 font-medium text-[#2A1A1A]">{v}</div>
+                            <div key={k} className="min-w-0">
+                              <div className="text-[9.5px] text-[#7A6B8A]">{k}</div>
+                              <div className="mt-0.5 truncate font-medium">{v}</div>
                             </div>
                           ))}
                         </div>
-                        <div className="mt-3.5 flex items-center gap-2 rounded-xl bg-[#F3EAD3]/70 px-3 py-2 text-[11px] text-[#6B5420]">
-                          <Hand className="h-3.5 w-3.5 shrink-0" />
-                          Handcrafted by Anaar artisans, one pair at a time.
-                        </div>
-                      </div>
-                    )}
-
-                    {/* per-piece feedback */}
-                    <div className="mt-3">
-                      {submittedItemFeedback[item.id] ? (
-                        <div className="flex items-center justify-between text-[11.5px]">
-                          <span className="flex items-center gap-1.5 font-medium text-[#5C7A3A]">
-                            <Check className="h-3.5 w-3.5" /> Thanks for rating this piece
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSubmittedItemFeedback((p) => ({ ...p, [item.id]: false }))
-                              toggleItemFeedback(item.id)
-                            }}
-                            className="font-medium text-[#903535]"
-                          >
-                            Edit
-                          </button>
-                        </div>
-                      ) : (
-                        <button type="button" onClick={() => toggleItemFeedback(item.id)} className="text-[11.5px] font-medium text-[#903535]">
-                          {fbOpen ? "Hide feedback" : "Rate this piece"}
-                        </button>
                       )}
                     </div>
+                  )
+                })}
+              </div>
 
-                    {fbOpen && (
-                      <div className="mt-3 rounded-[18px] border border-[#EDE3D2] bg-white p-4">
-                        <div className="mb-3 flex justify-center gap-2">
-                          {[1, 2, 3, 4, 5].map((s) => (
-                            <button key={s} type="button" aria-label={`${s} star`} onClick={() => setItemRating(item.id, s)}>
-                              <Star
-                                className={`h-5 w-5 ${s <= (itemFeedback[item.id]?.rating || 0) ? "fill-[#C9A24B] text-[#C9A24B]" : "text-[#DCCFB6]"}`}
-                              />
-                            </button>
-                          ))}
-                        </div>
-                        <div className="flex flex-wrap justify-center gap-2">
-                          {["Comfort", "Fit", "Craftsmanship", "Embellishment", "Style"].map((tag) => {
-                            const active = itemFeedback[item.id]?.tags?.includes(tag)
-                            return (
-                              <button
-                                key={tag}
-                                type="button"
-                                onClick={() => toggleItemTag(item.id, tag)}
-                                className={`rounded-full border px-3 py-1.5 text-[11px] transition ${
-                                  active ? "border-[#903535] bg-[#903535] text-white" : "border-[#E4D8C0] bg-[#FBF7EE] text-[#6B5A52]"
-                                }`}
-                              >
-                                {tag}
-                              </button>
-                            )
-                          })}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => submitItemFeedback(item.id)}
-                          disabled={!itemFeedback[item.id]?.rating}
-                          className="mt-4 h-10 w-full rounded-xl bg-[#903535] text-[12px] font-semibold text-white transition active:scale-[0.98] disabled:opacity-40"
-                        >
-                          Submit
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
+              <Dashed />
 
-            {/* totals */}
-            <div className="mt-6">
-              <GoldRule />
-              <div className="mt-5 space-y-2.5 text-[12.5px]">
+              {/* totals */}
+              <div className="mt-3.5 space-y-2 text-[12.5px]">
                 {[
                   ["Subtotal (excl. GST)", fmt(receipt.subtotal)],
-                  ["CGST @ 9%", fmt(receipt.cgst)],
-                  ["SGST @ 9%", fmt(receipt.sgst)],
+                  ...receipt.slabs.flatMap((s) => [
+                    [`CGST @ ${s.rate / 2}%`, fmt(s.cgst)],
+                    [`SGST @ ${s.rate / 2}%`, fmt(s.sgst)],
+                  ]),
                 ].map(([k, v]) => (
                   <div key={k} className="flex items-baseline gap-2">
-                    <span className="text-[#6B5A52]">{k}</span>
-                    <span className="flex-1 translate-y-[-3px] border-b border-dotted border-[#D9C79B]" />
-                    <span className="font-medium text-[#2A1A1A]">{v}</span>
+                    <span className="text-[#5B4A6B]">{k}</span>
+                    <span className="flex-1 -translate-y-[3px] border-b border-dotted border-[#D9C79B]" />
+                    <span className="font-medium">{v}</span>
                   </div>
                 ))}
               </div>
-              <div className="mt-4 flex items-end justify-between rounded-2xl border border-[#C9A24B]/50 bg-[#FBF3DF] px-4 py-3.5">
-                <span className="text-[11px] font-medium uppercase tracking-[0.24em] text-[#7A5A14]">Total paid</span>
-                <span className="text-[22px] font-semibold leading-none text-[#903535]">{fmt(receipt.total)}</span>
+              <div className="mt-4 flex items-baseline justify-between rounded-xl px-4 py-3" style={{ background: VIOLET }}>
+                <span className="text-[12px] text-[#EBD39A]">Total paid</span>
+                <GoldText className="text-[26px] font-semibold leading-none" style={DISPLAY}>
+                  {fmt(receipt.total)}
+                </GoldText>
               </div>
-              <p className="mt-3 text-center text-[10.5px] leading-relaxed text-[#8A7B72]">{inrWords(receipt.total)}</p>
+              <p className="mt-2.5 text-center text-[10.5px] leading-relaxed text-[#7A6B8A]">{inrWords(receipt.total)}</p>
+              <p className="mb-3 mt-1 text-center text-[11px] text-[#5B4A6B]">Paid via {receipt.payment}</p>
+            </div>
+            <Scallop position="bottom" />
+          </div>
+
+          {/* ============ ACTIONS ============ */}
+          <div className="mx-3 grid grid-cols-2 gap-3">
+            {[
+              { label: "Email receipt", Icon: Mail, onClick: handleEmail },
+              { label: "Download invoice", Icon: Download, onClick: handleDownload },
+            ].map(({ label, Icon, onClick }) => (
+              <button
+                key={label}
+                type="button"
+                onClick={onClick}
+                className="flex h-11 items-center justify-center gap-2 rounded-full border border-[#D8B15C]/60 text-[12.5px] font-medium text-[#EBD39A] transition active:scale-[0.98] active:bg-white/5"
+              >
+                <Icon className="h-4 w-4" /> {label}
+              </button>
+            ))}
+          </div>
+
+          {/* ============ COUPON ============ */}
+          <div className="relative mx-3 flex overflow-hidden rounded-2xl text-[#25123A]" style={{ background: PAPER }}>
+            <div className="flex w-[34%] flex-col items-center justify-center border-r border-dashed border-[#C99A3B]/60 px-2 py-5 text-center">
+              <span style={DISPLAY} className="text-[38px] font-semibold leading-none text-[#33075A]">{COUPON.amount}</span>
+              <span className="mt-1 text-[11px] text-[#7A6B8A]">off</span>
+            </div>
+            <div className="min-w-0 flex-1 p-4">
+              <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#33075A]">
+                <Gift className="h-3.5 w-3.5" /> A little something for next time
+              </div>
+              <p className="mt-1 text-[11.5px] leading-snug text-[#5B4A6B]">{COUPON.text}</p>
+              <button
+                type="button"
+                onClick={copyCode}
+                className="mt-2.5 inline-flex items-center gap-2 rounded-lg border border-dashed border-[#B8893A] bg-[#F4ECDA]/70 px-3 py-1.5"
+              >
+                <span className="text-[13px] font-semibold tracking-[0.14em] text-[#33075A]">{COUPON.code}</span>
+                <Copy className="h-3.5 w-3.5 text-[#B8893A]" />
+              </button>
+              <p className="mt-2 text-[10px] text-[#7A6B8A]">{COUPON.valid}. Show this at the billing counter.</p>
+            </div>
+            <span className="absolute left-[34%] top-0 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ background: VIOLET }} />
+            <span className="absolute bottom-0 left-[34%] h-4 w-4 -translate-x-1/2 translate-y-1/2 rounded-full" style={{ background: VIOLET }} />
+          </div>
+
+          {/* ============ INSTAGRAM ============ */}
+          <section className="mx-3 rounded-[26px] border border-[#D8B15C]/30 bg-white/[0.06] p-4">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full p-[2px]" style={{ backgroundImage: GOLD_FOIL }}>
+                <span className="flex h-full w-full items-center justify-center rounded-full text-[18px] text-[#EBD39A]" style={{ background: VIOLET }}>
+                  त
+                </span>
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="text-[13px] font-medium">{BRAND.handle}</div>
+                <div className="flex items-center gap-1.5 text-[11px] text-[#FBF8F1]/60">
+                  <span className="relative flex h-1.5 w-1.5">
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-[#EBD39A] opacity-70 motion-safe:animate-ping" />
+                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#EBD39A]" />
+                  </span>
+                  Fresh from the store
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => openLink(BRAND.instagram)}
+                className="rounded-full px-4 py-1.5 text-[11.5px] font-semibold text-[#33075A]"
+                style={{ backgroundImage: GOLD_FOIL }}
+              >
+                Follow
+              </button>
             </div>
 
-            {/* payment */}
-            <div className="mt-5 flex items-center justify-between rounded-[20px] border border-[#EDE3D2] bg-[#FBF7EE] p-3.5">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ background: "linear-gradient(145deg,#7A2A30,#3A1218)" }}>
-                  <BadgeCheck className="h-5 w-5 text-[#E7CF8E]" />
-                </div>
-                <div>
-                  <div className="text-[13px] font-medium text-[#2A1A1A]">Payment received</div>
-                  <div className="mt-0.5 text-[11px] text-[#8A7B72]">{receipt.payment}</div>
-                </div>
-              </div>
-              <div className="text-[13px] font-semibold text-[#903535]">{fmt0(receipt.total)}</div>
-            </div>
-          </Card>
-
-          {/* ============ RECEIPT ACTIONS ============ */}
-          <Card className="overflow-hidden">
-            <div className="grid grid-cols-3 divide-x divide-[#EDE3D2]">
-              {[
-                { label: "Orders", Icon: History, onClick: () => setShowHistory(true) },
-                { label: "Email", Icon: Mail, onClick: handleEmailReceipt },
-                { label: "Invoice", Icon: Download, onClick: handleDownloadReceipt },
-              ].map(({ label, Icon, onClick }) => (
-                <button key={label} type="button" onClick={onClick} className="flex flex-col items-center gap-1.5 py-4 transition active:bg-[#FBF3DF]">
-                  <Icon className="h-5 w-5 text-[#903535]" />
-                  <span className="text-[11px] font-medium text-[#4A3A34]">{label}</span>
-                </button>
+            <div className="mt-3.5 grid grid-cols-3 gap-2">
+              {POSTS.map((p, i) => (
+                <a key={p.src} href={p.href} target="_blank" rel="noopener noreferrer" className="group relative block aspect-square overflow-hidden rounded-xl bg-[#4B0E7C]">
+                  <Image src={p.src} alt={p.alt} fill sizes="130px" className="object-cover transition-transform duration-500 group-hover:scale-105" />
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1A0330]/90 to-transparent px-2 pb-1.5 pt-6 text-[10px] leading-tight text-white">{p.caption}</div>
+                  <Instagram className="absolute right-1.5 top-1.5 h-3.5 w-3.5 text-white/90 drop-shadow" />
+                  {i === 0 && <span className="absolute left-1.5 top-1.5 rounded-full bg-[#EBD39A] px-1.5 py-0.5 text-[9px] font-semibold text-[#33075A]">New</span>}
+                </a>
               ))}
             </div>
-          </Card>
+          </section>
 
-          {/* ============ RATE EXPERIENCE ============ */}
-          <Card className="p-5">
-            {feedbackSubmitted ? (
-              <div className="py-4 text-center">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full" style={{ background: "linear-gradient(145deg,#7A2A30,#3A1218)" }}>
-                  <Check className="h-6 w-6 text-[#E7CF8E]" />
+          {/* ============ BANNER ============ */}
+          <section className="relative mx-3 overflow-hidden rounded-[26px]">
+            <Carousel className="w-full" setApi={setPromoApi} opts={{ loop: true }}>
+              <CarouselContent className="ml-0">
+                {BANNERS.map((b, i) => (
+                  <CarouselItem key={b.src} className="pl-0">
+                    <a href={BRAND.instagram} target="_blank" rel="noopener noreferrer" className="block">
+                      <Image src={b.src} alt={b.alt} width={BANNER_W} height={BANNER_H} sizes="(max-width: 448px) 100vw, 448px" priority={i === 0} className="h-auto w-full" />
+                    </a>
+                  </CarouselItem>
+                ))}
+              </CarouselContent>
+              <div className="absolute inset-x-0 bottom-2.5 z-10 flex justify-center">
+                <div className="flex gap-1.5 rounded-full bg-black/30 px-2.5 py-1.5 backdrop-blur-sm">
+                  {BANNERS.map((b, i) => (
+                    <button
+                      key={b.src}
+                      type="button"
+                      aria-label={`Go to banner ${i + 1}`}
+                      onClick={() => promoApi?.scrollTo(i)}
+                      className={`h-1.5 rounded-full transition-all duration-300 ${promoSlide === i ? "w-5 bg-[#EBD39A]" : "w-1.5 bg-white/60"}`}
+                    />
+                  ))}
                 </div>
-                <div className="mt-4 text-[18px] font-light text-[#2A1A1A]">Thank you for sharing</div>
-                <p className="mx-auto mt-1.5 max-w-[250px] text-[12px] leading-relaxed text-[#8A7B72]">
-                  Your words help us craft a more beautiful Anaar experience.
-                </p>
+              </div>
+            </Carousel>
+          </section>
+
+          {/* ============ RATING ============ */}
+          <section className="mx-3 rounded-[26px] border border-[#D8B15C]/30 bg-white/[0.06] p-5 text-center">
+            {feedbackDone ? (
+              <div className="py-1">
+                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full" style={{ backgroundImage: GOLD_FOIL }}>
+                  <Check className="h-5 w-5 text-[#33075A]" />
+                </div>
+                <div style={DISPLAY} className="mt-3 text-[22px] font-medium">Thank you for telling us</div>
                 {rating >= 4 && (
                   <button
                     type="button"
                     onClick={() => openLink(BRAND.instagram)}
-                    className="mx-auto mt-4 inline-flex items-center gap-2 rounded-full border border-[#C9A24B]/60 bg-[#FBF3DF] px-5 py-2.5 text-[12px] font-medium text-[#6B4F10]"
+                    className="mx-auto mt-3 inline-flex items-center gap-2 rounded-full border border-[#D8B15C]/60 px-4 py-2 text-[12px] text-[#EBD39A]"
                   >
-                    <Instagram className="h-4 w-4" /> Tag us @worldofanaar
+                    <Instagram className="h-4 w-4" /> Tag us {BRAND.handle}
                   </button>
                 )}
               </div>
             ) : (
               <>
-                <SectionTitle eyebrow="Your voice" title="How was your Anaar visit?" />
-                <div className="flex justify-center gap-3 py-1">
+                <div style={DISPLAY} className="text-[22px] font-medium">How was your visit?</div>
+                <div className="mt-3 flex justify-center gap-2.5">
                   {[1, 2, 3, 4, 5].map((s) => (
                     <button
                       key={s}
@@ -857,385 +642,107 @@ td{padding:14px 8px;border-bottom:1px solid #E9DFCF;vertical-align:top;font-size
                       aria-label={`${s} star`}
                       onClick={() => {
                         setRating(s)
-                        setSelectedTags([])
+                        setTags([])
                       }}
                       className="transition-transform active:scale-90"
                     >
-                      <Star className={`h-9 w-9 transition-colors ${s <= rating ? "fill-[#C9A24B] text-[#C9A24B]" : "text-[#DCCFB6]"}`} />
+                      <Star className={`h-8 w-8 ${s <= rating ? "fill-[#D8B15C] text-[#D8B15C]" : "text-white/30"}`} />
                     </button>
                   ))}
                 </div>
-
                 {rating > 0 && (
-                  <div className="mt-4">
-                    <div className="mb-2.5 text-center text-[10px] font-medium uppercase tracking-[0.22em] text-[#8A7B72]">Tell us more</div>
-                    <div className="flex flex-wrap justify-center gap-2">
+                  <>
+                    <div className="mt-4 flex flex-wrap justify-center gap-2">
                       {feedbackTags.map((t) => (
                         <button
                           key={t}
                           type="button"
-                          onClick={() => setSelectedTags((p) => (p.includes(t) ? p.filter((x) => x !== t) : [...p, t]))}
-                          className={`rounded-full border px-3 py-1.5 text-[11px] transition ${
-                            selectedTags.includes(t) ? "border-[#903535] bg-[#903535] text-white" : "border-[#E4D8C0] bg-[#FBF7EE] text-[#6B5A52]"
+                          onClick={() => setTags((p) => (p.includes(t) ? p.filter((x) => x !== t) : [...p, t]))}
+                          className={`rounded-full border px-3 py-1.5 text-[11.5px] transition ${
+                            tags.includes(t) ? "border-[#EBD39A] bg-[#EBD39A] text-[#33075A]" : "border-white/25 text-[#FBF8F1]/80"
                           }`}
                         >
                           {t}
                         </button>
                       ))}
                     </div>
-                  </div>
-                )}
-
-                <textarea
-                  rows={3}
-                  placeholder="Anything else you'd like us to know? (optional)"
-                  value={feedbackText}
-                  onChange={(e) => setFeedbackText(e.target.value)}
-                  className="mt-4 w-full resize-none rounded-2xl border border-[#E4D8C0] bg-white p-3.5 text-[12.5px] text-[#2A1A1A] outline-none placeholder:text-[#C2B6A6] focus:border-[#903535] focus:ring-1 focus:ring-[#903535]"
-                />
-                <button
-                  type="button"
-                  onClick={handleFeedbackSubmit}
-                  disabled={!rating}
-                  className="mt-3 h-11 w-full rounded-xl bg-[#903535] text-[12.5px] font-semibold text-white transition active:scale-[0.98] disabled:opacity-40"
-                >
-                  Submit feedback
-                </button>
-              </>
-            )}
-          </Card>
-
-          {/* ============ BANNER CAROUSEL ============ */}
-          <Card className="relative overflow-hidden">
-            <Carousel className="w-full" setApi={setPromoApi} opts={{ loop: true }}>
-              <CarouselContent className="ml-0">
-                {BANNERS.map((b, i) => (
-                  <CarouselItem key={b.src} className="pl-0">
-                    <a href={b.href} target="_blank" rel="noopener noreferrer" className="block">
-                      <Image
-                        src={b.src}
-                        alt={b.alt}
-                        width={BANNER_W}
-                        height={BANNER_H}
-                        sizes="(max-width: 448px) 100vw, 448px"
-                        priority={i === 0}
-                        className="h-auto w-full"
-                      />
-                    </a>
-                  </CarouselItem>
-                ))}
-              </CarouselContent>
-              <div className="absolute bottom-2.5 left-0 right-0 z-10 flex justify-center">
-                <div className="flex gap-1.5 rounded-full bg-black/25 px-2.5 py-1.5 backdrop-blur-sm">
-                  {BANNERS.map((b, i) => (
                     <button
-                      key={b.src}
                       type="button"
-                      aria-label={`Go to banner ${i + 1}`}
-                      onClick={() => promoApi?.scrollTo(i)}
-                      className={`h-1.5 rounded-full transition-all duration-300 ${promoSlide === i ? "w-5 bg-[#E7CF8E]" : "w-1.5 bg-white/60"}`}
-                    />
-                  ))}
-                </div>
-              </div>
-            </Carousel>
-          </Card>
-
-          {/* ============ LOYALTY ============ */}
-          <Card className="p-5">
-            {tribeSubmitted ? (
-              <div className="py-3 text-center">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full" style={{ background: "linear-gradient(145deg,#7A2A30,#3A1218)" }}>
-                  <Check className="h-6 w-6 text-[#E7CF8E]" />
-                </div>
-                <div className="mt-4 text-[18px] font-light text-[#2A1A1A]">Welcome to the Tribe, {tribe.name.split(" ")[0]}</div>
-                <p className="mx-auto mt-1.5 max-w-[250px] text-[12px] leading-relaxed text-[#8A7B72]">
-                  You&apos;re in. Here&apos;s a little welcome gift for your next order.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => copyCode("ANAARTRIBE10")}
-                  className="mx-auto mt-4 flex items-center gap-2.5 rounded-2xl border border-dashed border-[#C9A24B] bg-[#FBF3DF] px-5 py-3"
-                >
-                  <Gift className="h-4 w-4 text-[#903535]" />
-                  <span className="text-[14px] font-semibold tracking-[0.2em] text-[#903535]">ANAARTRIBE10</span>
-                  <Copy className="h-3.5 w-3.5 text-[#B08A35]" />
-                </button>
-                <div className="mt-2 text-[10.5px] text-[#8A7B72]">10% off on shopanaar.com</div>
-              </div>
-            ) : (
-              <>
-                <SectionTitle eyebrow="Loyalty" title="Join the Anaar Tribe" />
-                <p className="-mt-2 mb-4 text-[12px] leading-relaxed text-[#8A7B72]">
-                  Become a member to get a welcome reward and early access to new designs.
-                </p>
-
-                <div className="space-y-3">
-                  {[
-                    { key: "name", label: "Full name", type: "text", ph: "e.g. Ananya Rao" },
-                    { key: "mobile", label: "Mobile number", type: "tel", ph: "e.g. 98XXXXXXXX" },
-                    { key: "email", label: "Email (optional)", type: "email", ph: "name@email.com" },
-                  ].map((f) => (
-                    <label key={f.key} className="block">
-                      <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-[#8A7B72]">{f.label}</span>
-                      <input
-                        type={f.type}
-                        placeholder={f.ph}
-                        value={tribe[f.key as "name" | "mobile" | "email"]}
-                        onChange={(e) => setTribe((p) => ({ ...p, [f.key]: e.target.value }))}
-                        className="mt-1 w-full rounded-xl border border-[#E4D8C0] bg-white px-3.5 py-2.5 text-[13px] text-[#2A1A1A] outline-none placeholder:text-[#C2B6A6] focus:border-[#903535] focus:ring-1 focus:ring-[#903535]"
-                      />
-                    </label>
-                  ))}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleTribeSubmit}
-                  className="mt-5 h-11 w-full rounded-xl text-[12.5px] font-semibold text-[#3A1218] transition active:scale-[0.98]"
-                  style={{ backgroundImage: GOLD_FOIL }}
-                >
-                  Join &amp; unlock my reward
-                </button>
-                <p className="mt-2.5 text-center text-[10px] text-[#A39688]">Free to join. Unsubscribe anytime.</p>
+                      onClick={() => setFeedbackDone(true)}
+                      className="mt-4 h-10 w-full rounded-full text-[12.5px] font-semibold text-[#33075A] transition active:scale-[0.98]"
+                      style={{ backgroundImage: GOLD_FOIL }}
+                    >
+                      Send feedback
+                    </button>
+                  </>
+                )}
               </>
             )}
-          </Card>
+          </section>
 
-          {/* ============ COMPLETE THE LOOK ============ */}
-          <Card className="overflow-hidden py-5">
-            <div className="px-5">
-              <SectionTitle eyebrow="Finishing touches" title="Complete the Look" />
-            </div>
-            <Carousel opts={{ align: "start", dragFree: true }} className="w-full">
-              <CarouselContent className="ml-5 mr-2">
-                {COMPLETE_THE_LOOK.map(({ name, kind, price, url, img }) => (
-                  <CarouselItem key={name} className="basis-[46%] pl-0 pr-3">
-                    <a href={url} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-[20px] border border-[#EDE3D2] bg-[#FBF7EE]">
-                      <div className="relative aspect-[5/4] w-full overflow-hidden bg-[#F3EAD3]">
-                        <Image
-                          src={img}
-                          alt={name}
-                          width={LOOK_IMG_W}
-                          height={LOOK_IMG_H}
-                          sizes="180px"
-                          className="h-full w-full object-cover"
-                        />
-                      </div>
-                      <div className="p-3">
-                        <div className="text-[9px] font-medium uppercase tracking-[0.2em] text-[#B08A35]">{kind}</div>
-                        <div className="mt-1 truncate text-[12.5px] font-medium text-[#2A1A1A]">{name}</div>
-                        <div className="mt-1 flex items-center justify-between">
-                          <span className="text-[12px] font-semibold text-[#903535]">{fmt0(price)}</span>
-                          <ChevronRight className="h-3.5 w-3.5 text-[#B08A35]" />
-                        </div>
-                      </div>
-                    </a>
-                  </CarouselItem>
+          {/* ============ VISIT US ============ */}
+          <section className="mx-3 rounded-[26px] border border-[#D8B15C]/30 bg-white/[0.06] p-5">
+            <div className="flex items-start gap-3">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#EBD39A]" />
+              <div className="text-[12.5px] leading-relaxed text-[#FBF8F1]/85">
+                <div style={DISPLAY} className="text-[19px] font-semibold text-[#FBF8F1]">{STORE.name}</div>
+                {STORE.addressLines.map((l) => (
+                  <div key={l}>{l}</div>
                 ))}
-              </CarouselContent>
-            </Carousel>
-          </Card>
-
-          {/* ============ SHOP BY OCCASION ============ */}
-          <Card className="p-5">
-            <SectionTitle eyebrow="For every function" title="Shop by Occasion" />
-            <div className="grid grid-cols-2 gap-2.5">
-              {OCCASIONS.map((o, i) => (
-                <a
-                  key={o.label}
-                  href={o.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group relative overflow-hidden rounded-2xl border border-[#E4D8C0] bg-[#FBF7EE] px-3.5 py-3.5"
-                >
-                  <div className="text-[9px] font-medium tracking-[0.3em] text-[#B08A35]">{String(i + 1).padStart(2, "0")}</div>
-                  <div className="mt-1.5 text-[12.5px] font-medium leading-snug text-[#2A1A1A]">{o.label}</div>
-                  <div className="mt-2 flex items-center gap-1 text-[10.5px] font-medium text-[#903535]">
-                    Explore <ChevronRight className="h-3 w-3" />
-                  </div>
-                </a>
-              ))}
+              </div>
             </div>
-          </Card>
+            <div className="mt-3 flex items-center gap-2 text-[11.5px]">
+              <span className={`h-2 w-2 rounded-full ${status ? (status.open ? "bg-[#7BD88F]" : "bg-[#E8A0A0]") : "bg-white/30"}`} />
+              <span className="text-[#FBF8F1]/80">{status ? status.text : STORE.hours}</span>
+            </div>
+            <div className="mt-1 text-[10.5px] text-[#FBF8F1]/50">{STORE.hours}</div>
 
-          {/* ============ HANDCRAFTED PROMISE ============ */}
-          <Card className="p-5">
-            <SectionTitle eyebrow="The Anaar promise" title="Crafted by hand, kept with care" />
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className={`mt-4 grid gap-2.5 ${STORE.phone ? "grid-cols-3" : "grid-cols-2"}`}>
               {[
-                { Icon: Hand, t: "Handcrafted", s: "By skilled artisans" },
-                { Icon: Sparkles, t: "Embellished", s: "Zari, zardozi & more" },
-                { Icon: Package, t: "Made to last", s: "Comfort for hours" },
-              ].map(({ Icon, t, s }) => (
-                <div key={t} className="rounded-2xl border border-[#EDE3D2] bg-[#FBF7EE] px-2 py-3.5 text-center">
-                  <Icon className="mx-auto h-5 w-5 text-[#B08A35]" />
-                  <div className="mt-2 text-[11.5px] font-medium text-[#2A1A1A]">{t}</div>
-                  <div className="mt-0.5 text-[9.5px] leading-snug text-[#8A7B72]">{s}</div>
-                </div>
-              ))}
+                { label: "Directions", Icon: Navigation, onClick: () => openLink(BRAND.maps), show: true },
+                { label: "Message us", Icon: MessageCircle, onClick: () => openLink(BRAND.dm), show: true },
+                { label: "Call", Icon: Phone, onClick: () => window.open(`tel:${STORE.phone}`), show: !!STORE.phone },
+              ]
+                .filter((a) => a.show)
+                .map(({ label, Icon, onClick }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={onClick}
+                    className="flex flex-col items-center gap-1.5 rounded-2xl border border-white/15 py-3 transition active:scale-[0.97]"
+                  >
+                    <Icon className="h-[18px] w-[18px] text-[#EBD39A]" />
+                    <span className="text-[11px] font-medium">{label}</span>
+                  </button>
+                ))}
             </div>
 
-            <button
-              type="button"
-              onClick={() => setShowCare(!showCare)}
-              aria-expanded={showCare}
-              className="mt-4 flex w-full items-center justify-between rounded-2xl border border-[#C9A24B]/50 bg-[#FBF3DF] px-4 py-3 text-left"
-            >
-              <span className="text-[12px] font-medium text-[#6B4F10]">Care guide for your pieces</span>
-              <ChevronRight className={`h-4 w-4 text-[#B08A35] transition-transform ${showCare ? "rotate-90" : ""}`} />
+            <button type="button" onClick={() => setShowTerms(!showTerms)} aria-expanded={showTerms} className="mt-4 flex w-full items-center justify-center gap-1 text-[11.5px] text-[#FBF8F1]/60">
+              Terms and care <ChevronRight className={`h-3.5 w-3.5 transition-transform ${showTerms ? "rotate-90" : ""}`} />
             </button>
-            {showCare && (
-              <ul className="mt-3 space-y-2.5 px-1">
-                {CARE_TIPS.map((tip) => (
-                  <li key={tip} className="flex gap-2.5 text-[12px] leading-relaxed text-[#5B4B45]">
-                    <Diamond className="mt-[7px] shrink-0" />
-                    {tip}
-                  </li>
+            {showTerms && (
+              <ul className="mt-2 space-y-1.5 px-1 text-[11px] leading-relaxed text-[#FBF8F1]/60">
+                {TERMS.map((t) => (
+                  <li key={t}>• {t}</li>
                 ))}
               </ul>
             )}
-            <a href={BRAND.returnPolicy} target="_blank" rel="noopener noreferrer" className="mt-4 flex items-center justify-center gap-1.5 text-[11.5px] font-medium text-[#903535]">
-              <FileText className="h-3.5 w-3.5" /> Return &amp; exchange policy
-            </a>
-          </Card>
-
-          {/* ============ CONCIERGE ============ */}
-          <Card className="p-5">
-            <SectionTitle eyebrow="We're here" title="Anaar Concierge" />
-            <div className="grid grid-cols-3 gap-2.5">
-              {[
-                { label: "Chat", Icon: MessageCircle, onClick: () => openLink(BRAND.whatsapp) },
-                { label: "Call", Icon: Phone, onClick: () => window.open(BRAND.phone) },
-                { label: "Email", Icon: Mail, onClick: () => window.open(BRAND.email) },
-              ].map(({ label, Icon, onClick }) => (
-                <button
-                  key={label}
-                  type="button"
-                  onClick={onClick}
-                  className="flex flex-col items-center gap-1.5 rounded-2xl border border-[#E4D8C0] bg-[#FBF7EE] py-3.5 transition active:scale-[0.97]"
-                >
-                  <Icon className="h-5 w-5 text-[#903535]" />
-                  <span className="text-[11px] font-medium text-[#4A3A34]">{label}</span>
-                </button>
-              ))}
-            </div>
-            <div className="mt-3 flex items-center justify-center gap-1.5 text-[10.5px] text-[#8A7B72]">
-              <Clock className="h-3 w-3" /> 10 am to 6 pm · {BRAND.phoneLabel}
-            </div>
-          </Card>
-
-          {/* ============ BOUTIQUE & SOCIAL ============ */}
-          <Card className="p-5">
-            <div className="flex justify-center gap-6">
-              {[
-                { label: "Instagram", Icon: Instagram, url: BRAND.instagram },
-                { label: "Facebook", Icon: Facebook, url: BRAND.facebook },
-                { label: "Website", Icon: ExternalLink, url: BRAND.site },
-              ].map(({ label, Icon, url }) => (
-                <button key={label} type="button" onClick={() => openLink(url)} className="flex flex-col items-center gap-1.5">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#C9A24B]/70" style={{ background: "linear-gradient(145deg,#7A2A30,#3A1218)" }}>
-                    <Icon className="h-4 w-4 text-[#E7CF8E]" />
-                  </span>
-                  <span className="text-[10.5px] font-medium text-[#6B5A52]">{label}</span>
-                </button>
-              ))}
-            </div>
-
-            <div className="mt-5 rounded-2xl bg-[#FBF7EE] p-3.5 text-center">
-              <button type="button" onClick={() => setShowStore(!showStore)} aria-expanded={showStore} className="flex w-full items-center justify-center gap-1.5 text-[12px] font-medium text-[#2A1A1A]">
-                <MapPin className="h-3.5 w-3.5 text-[#903535]" /> {STORE.name} boutique details
-                <ChevronRight className={`h-3.5 w-3.5 text-[#B08A35] transition-transform ${showStore ? "rotate-90" : ""}`} />
-              </button>
-              {showStore && (
-                <div className="mt-3 space-y-1.5 text-[11px] text-[#6B5A52]">
-                  <p>GSTIN: {STORE.gstin}</p>
-                  <p>Styled by {receipt.associate}</p>
-                  <a href={STORE.locatorUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-[#903535]">
-                    Find a boutique near you <ChevronRight className="h-3 w-3" />
-                  </a>
-                </div>
-              )}
-            </div>
-
-            <button type="button" onClick={() => setShowTerms(!showTerms)} aria-expanded={showTerms} className="mt-3 h-8 w-full text-[11.5px] font-medium text-[#8A7B72]">
-              Terms &amp; conditions {showTerms ? "▲" : "▼"}
-            </button>
-            {showTerms && (
-              <div className="space-y-1.5 px-1 text-[11px] leading-relaxed text-[#8A7B72]">
-                <p>• Prices are inclusive of applicable GST.</p>
-                <p>• Offer codes are subject to the terms shown on shopanaar.com.</p>
-                <p>• Please retain this digital receipt as proof of purchase for exchanges and care.</p>
-                <p>
-                  • Full policies at{" "}
-                  <a className="font-medium text-[#903535] underline" href={BRAND.terms} target="_blank" rel="noopener noreferrer">
-                    shopanaar.com
-                  </a>
-                  .
-                </p>
-              </div>
-            )}
-          </Card>
+          </section>
 
           {/* ============ FOOTER ============ */}
-          <div className="px-6 text-center">
-            <GoldRule />
-            <div className="mt-4 flex items-center justify-center gap-2 text-[10.5px] text-[#A39688]">
-              <span>Powered by</span>
-              <Image src="/images/design-mode/RDEP%20cropped.png" alt="RDEP" width={120} height={40} className="h-5 w-auto" />
-            </div>
+          <div className="flex items-center justify-center gap-2 text-[10.5px] text-[#FBF8F1]/55">
+            <span>Powered by</span>
+            <span className="rounded-full px-3 py-1.5" style={{ background: PAPER }}>
+              <Image src="/images/design-mode/RDEP%20cropped.png" alt="RDEP" width={120} height={40} className="h-4 w-auto" />
+            </span>
           </div>
 
           <div id="height-marker" style={{ height: "1px" }} />
         </div>
 
-        {/* ============ TOAST ============ */}
         {toast && (
-          <div className="pointer-events-none fixed bottom-6 left-1/2 z-[10000] -translate-x-1/2 rounded-full bg-[#3A1218] px-5 py-2.5 text-[12px] font-medium text-[#E7CF8E] shadow-xl" role="status">
+          <div className="pointer-events-none fixed bottom-6 left-1/2 z-[10000] -translate-x-1/2 rounded-full px-5 py-2.5 text-[12px] font-medium text-[#33075A] shadow-xl" style={{ backgroundImage: GOLD_FOIL }} role="status">
             {toast}
-          </div>
-        )}
-
-        {/* ============ ORDER HISTORY MODAL ============ */}
-        {showHistory && (
-          <div className="fixed inset-0 z-[9999] flex items-center justify-center">
-            <div className="absolute inset-0 bg-[#1E0A0E]/60 backdrop-blur-sm" onClick={() => setShowHistory(false)} />
-            <div className="relative mx-4 w-full max-w-sm overflow-hidden rounded-[26px] border border-[#C9A24B]/50 bg-[#FFFDF8] shadow-2xl" role="dialog" aria-label="Order history">
-              <div className="flex items-center justify-between px-5 py-4" style={{ background: HERO_BG }}>
-                <div className="flex items-center gap-2.5">
-                  <History className="h-4 w-4 text-[#E7CF8E]" />
-                  <h3 className="text-[14px] font-medium tracking-[0.04em] text-[#FAF6EE]">Your Anaar orders</h3>
-                </div>
-                <button type="button" aria-label="Close" onClick={() => setShowHistory(false)} className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-white/10">
-                  <X className="h-4 w-4 text-[#E7CF8E]" />
-                </button>
-              </div>
-              <div className="max-h-80 space-y-3 overflow-y-auto p-4">
-                {historyList.map((h) => (
-                  <button
-                    key={h.id}
-                    type="button"
-                    onClick={() => {
-                      setCurrentReceiptId(h.id)
-                      setShowHistory(false)
-                      window.scrollTo({ top: 0, behavior: "smooth" })
-                    }}
-                    className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition ${
-                      currentReceiptId === h.id ? "border-[#C9A24B] bg-[#FBF3DF]" : "border-[#E4D8C0] bg-[#FBF7EE] hover:border-[#903535]"
-                    }`}
-                  >
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ background: "linear-gradient(145deg,#7A2A30,#3A1218)" }}>
-                      <ShoppingBag className="h-4 w-4 text-[#E7CF8E]" />
-                    </span>
-                    <span className="flex-1">
-                      <span className="block text-[13px] font-medium text-[#2A1A1A]">{h.pieces} {h.pieces === 1 ? "piece" : "pieces"}</span>
-                      <span className="block text-[11px] text-[#8A7B72]">{h.date}</span>
-                    </span>
-                    <span className="text-[13px] font-semibold text-[#903535]">{fmt0(h.amount)}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
           </div>
         )}
       </div>
