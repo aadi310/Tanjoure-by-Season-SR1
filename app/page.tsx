@@ -534,7 +534,7 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
       >
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[480px]" style={{ background: HERO_GLOW }} />
 
-        <div className="relative flex flex-col gap-5 pb-8">
+        <div className="relative flex flex-col gap-5">
           {/* ============ HERO ============ */}
           <section className="px-6 pt-9 text-center">
             <Image src={LOGO_SRC} alt={STORE.name} width={480} height={300} priority className="mx-auto h-[88px] w-auto" />
@@ -1038,14 +1038,14 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
           </section>
 
           {/* ============ FOOTER ============ */}
-          <div className="flex items-center justify-center gap-2 text-[12px] text-[#FBF8F1]/60">
+          <div className="flex items-center justify-center gap-2 pb-4 text-[12px] text-[#FBF8F1]/60">
             <span>Powered by</span>
             <span className="rounded-full px-3 py-1.5" style={{ background: PAPER }}>
               <Image src="/images/design-mode/RDEP%20cropped.png" alt="RDEP" width={120} height={40} className="h-5 w-auto" />
             </span>
           </div>
 
-          <div id="height-marker" style={{ height: "1px" }} />
+          <div id="height-marker" className="-mt-5" style={{ height: "1px" }} />
         </div>
 
         {toast && (
