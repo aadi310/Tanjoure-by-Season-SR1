@@ -112,6 +112,10 @@ const TIERS = [
 ]
 const pointsFor = (total: number) => Math.floor(total / POINT_RATE)
 
+/* Consent shown under the loyalty form. Wording follows the Levi's form; have the brand confirm it.
+   If you remove the Birthday field from the form, also remove "and Date of Birth" here. */
+const CONSENT_TEXT = `By proceeding, I confirm that the Name, Email ID, Mobile Number and Date of Birth provided by me are accurate. I consent to ${STORE.name} collecting and processing this information for the purpose of maintaining/updating my customer information and providing my digital receipt.`
+
 /* ------------------------------------------------------------------ */
 /*  HELPERS                                                            */
 /* ------------------------------------------------------------------ */
@@ -343,7 +347,8 @@ export default function Home() {
   const couponRef = useRef<HTMLDivElement>(null)
   const [couponIdx, setCouponIdx] = useState(0)
 
-  const [member, setMember] = useState({ name: customerName, mobile: "", email: "" })
+  const [member, setMember] = useState({ name: customerName, mobile: "", email: "", dob: "" })
+  const [consent, setConsent] = useState(false)
   const [joined, setJoined] = useState(false)
 
   const receipt = RECEIPTS[currentId]
@@ -409,7 +414,7 @@ export default function Home() {
 
   const showToast = (m: string) => {
     setToast(m)
-    setTimeout(() => setToast(null), 2200)
+    setTimeout(() => setToast(null), 2400)
   }
   const copyCode = async (code: string) => {
     try {
@@ -445,6 +450,7 @@ export default function Home() {
     if (!member.name.trim()) return showToast("Please add your name")
     if (!/^[6-9]\d{9}$/.test(mobile)) return showToast("Enter a valid 10-digit mobile number")
     if (member.email.trim() && !/^\S+@\S+\.\S+$/.test(member.email.trim())) return showToast("Please check your email address")
+    if (!consent) return showToast("Please tick the consent box to continue")
     setJoined(true)
   }
 
@@ -512,8 +518,9 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
       ? ["Styling help", "Fabric and finish", "Collection", "Trial and fit"]
       : ["Fit and sizing", "Waiting time", "Availability", "Billing"]
 
+  /* 16px inputs stop iPhones from zooming in when a field is tapped */
   const inputCls =
-    "mt-1 w-full rounded-xl border border-[#E3D8C3] bg-white px-3.5 py-2.5 text-[13px] text-[#25123A] outline-none placeholder:text-[#B9AFC4] focus:border-[#33075A] focus:ring-1 focus:ring-[#33075A]"
+    "mt-1 w-full appearance-none rounded-xl border border-[#E3D8C3] bg-white px-3.5 py-2.5 text-base text-[#25123A] outline-none placeholder:text-[#B9AFC4] focus:border-[#33075A] focus:ring-1 focus:ring-[#33075A]"
 
   return (
     <div
@@ -525,7 +532,7 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
         className="relative mx-auto w-full max-w-md overflow-hidden text-[#FBF8F1] md:rounded-[36px] md:shadow-[0_40px_90px_-30px_rgba(51,7,90,0.6)] md:ring-1 md:ring-[#D8B15C]/30"
         style={{ background: VIOLET, fontFamily: "var(--font-body), system-ui, sans-serif" }}
       >
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-[460px]" style={{ background: HERO_GLOW }} />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[480px]" style={{ background: HERO_GLOW }} />
 
         <div className="relative flex flex-col gap-5 pb-8">
           {/* ============ HERO ============ */}
@@ -534,12 +541,12 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
 
             {currentId !== "current" && (
               <div className="mt-4">
-                <div className="inline-flex items-center gap-2 rounded-full border border-[#D8B15C]/50 bg-black/20 py-1 pl-3 pr-1 text-[11px] text-[#EBD39A]">
+                <div className="inline-flex items-center gap-2 rounded-full border border-[#D8B15C]/50 bg-black/20 py-1 pl-3.5 pr-1 text-[12.5px] text-[#EBD39A]">
                   Past order · {receipt.date}
                   <button
                     type="button"
                     onClick={() => setCurrentId("current")}
-                    className="rounded-full px-2.5 py-1 text-[10.5px] font-semibold text-[#33075A]"
+                    className="rounded-full px-3 py-1 text-[12px] font-semibold text-[#33075A]"
                     style={{ backgroundImage: GOLD_FOIL }}
                   >
                     Latest
@@ -548,18 +555,21 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
               </div>
             )}
 
-            <p className="mt-5 text-[13px] font-light text-[#FBF8F1]/75">Thank you for shopping with us, {customerName}</p>
+            <p className="mt-5 text-[15px] font-light text-[#FBF8F1]/80">Thank you for shopping with us</p>
+            <div style={DISPLAY} className="mt-0.5 text-[36px] font-medium leading-tight">
+              {customerName}
+            </div>
             <div className="mt-5 flex items-center justify-center gap-5">
               <div className="text-left">
-                <div className="text-[12px] text-[#EBD39A]/80">Amount paid</div>
-                <GoldText className="block text-[56px] font-medium leading-[0.95]" style={DISPLAY}>
+                <div className="text-[14px] text-[#EBD39A]/85">Amount paid</div>
+                <GoldText className="block text-[58px] font-medium leading-[0.95]" style={DISPLAY}>
                   {fmt0(receipt.total)}
                 </GoldText>
-                <div className="mt-2 text-[11.5px] text-white/55">
+                <div className="mt-2 text-[13px] text-white/60">
                   Inclusive of GST · {itemCount} {itemCount === 1 ? "piece" : "pieces"}
                 </div>
               </div>
-              <PaidSeal size={88} />
+              <PaidSeal size={92} />
             </div>
           </section>
 
@@ -568,20 +578,20 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
             <Scallop position="top" />
             <div className="px-5 pb-1 pt-3" style={{ background: PAPER }}>
               <div className="flex items-start justify-between gap-4">
-                <dl className="min-w-0 flex-1 space-y-1.5 text-[12px]">
+                <dl className="min-w-0 flex-1 space-y-2 text-[13.5px]">
                   {[
                     ["Receipt no.", receipt.id],
                     ["Date", `${receipt.date} · ${receipt.time}`],
                     ["Styled by", receipt.associate],
                   ].map(([k, v]) => (
                     <div key={k} className="flex items-baseline justify-between gap-3">
-                      <dt className="text-[11px] text-[#7A6B8A]">{k}</dt>
+                      <dt className="text-[12.5px] text-[#7A6B8A]">{k}</dt>
                       <dd className="truncate text-right font-medium">{v}</dd>
                     </div>
                   ))}
                 </dl>
                 <div className="shrink-0 rounded-lg border border-[#E8DEC9] bg-white p-1.5">
-                  <Image src="/images/design-mode/800px-QR_code_for_mobile_English_Wikipedia.svg.png" alt="Receipt QR code" width={52} height={52} />
+                  <Image src="/images/design-mode/800px-QR_code_for_mobile_English_Wikipedia.svg.png" alt="Receipt QR code" width={56} height={56} />
                 </div>
               </div>
 
@@ -594,24 +604,24 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
                 {receipt.items.map((item) => {
                   const open = expanded.includes(item.id)
                   return (
-                    <div key={item.id} className="py-3">
+                    <div key={item.id} className="py-3.5">
                       <button type="button" onClick={() => toggle(item.id)} aria-expanded={open} className="flex w-full items-start gap-3 text-left">
                         <div className="min-w-0 flex-1">
-                          <div style={DISPLAY} className="text-[19px] font-semibold leading-tight text-[#33075A]">
+                          <div style={DISPLAY} className="text-[22px] font-semibold leading-tight text-[#33075A]">
                             {item.name}
                           </div>
-                          <div className="mt-1 text-[11.5px] text-[#7A6B8A]">
+                          <div className="mt-1 text-[13px] text-[#7A6B8A]">
                             {item.category} · {item.colour} · Size {item.size}
                           </div>
                         </div>
                         <div className="text-right">
-                          <div className="text-[14px] font-semibold">{fmt0(item.line)}</div>
-                          {item.qty > 1 && <div className="text-[10.5px] text-[#7A6B8A]">Qty {item.qty}</div>}
+                          <div className="text-[16px] font-semibold">{fmt0(item.line)}</div>
+                          {item.qty > 1 && <div className="text-[12px] text-[#7A6B8A]">Qty {item.qty}</div>}
                         </div>
-                        <ChevronRight className={`mt-1 h-4 w-4 shrink-0 text-[#B8893A] transition-transform duration-200 ${open ? "rotate-90" : ""}`} />
+                        <ChevronRight className={`mt-1.5 h-4 w-4 shrink-0 text-[#B8893A] transition-transform duration-200 ${open ? "rotate-90" : ""}`} />
                       </button>
                       {open && (
-                        <div className="mt-3 grid grid-cols-4 gap-2 rounded-xl bg-[#F4ECDA]/70 px-3 py-2.5 text-[11px]">
+                        <div className="mt-3 grid grid-cols-4 gap-2 rounded-xl bg-[#F4ECDA]/70 px-3 py-3 text-[12.5px]">
                           {[
                             ["SKU", item.sku],
                             ["HSN", item.hsn],
@@ -619,7 +629,7 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
                             [`GST ${item.rate}%`, fmt(item.gst)],
                           ].map(([k, v]) => (
                             <div key={k} className="min-w-0">
-                              <div className="text-[9.5px] text-[#7A6B8A]">{k}</div>
+                              <div className="text-[10.5px] text-[#7A6B8A]">{k}</div>
                               <div className="mt-0.5 truncate font-medium">{v}</div>
                             </div>
                           ))}
@@ -633,7 +643,7 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
               <Dashed />
 
               {/* totals */}
-              <div className="mt-3.5 space-y-2 text-[12.5px]">
+              <div className="mt-4 space-y-2.5 text-[14px]">
                 {[
                   ["Subtotal (excl. GST)", fmt(receipt.subtotal)],
                   ...receipt.slabs.flatMap((s) => [
@@ -648,14 +658,14 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
                   </div>
                 ))}
               </div>
-              <div className="mt-4 flex items-baseline justify-between rounded-xl px-4 py-3" style={{ background: VIOLET }}>
-                <span className="text-[12px] text-[#EBD39A]">Total paid</span>
-                <GoldText className="text-[26px] font-semibold leading-none" style={DISPLAY}>
+              <div className="mt-4 flex items-baseline justify-between rounded-xl px-4 py-3.5" style={{ background: VIOLET }}>
+                <span className="text-[15px] font-medium text-[#EBD39A]">Total paid</span>
+                <GoldText className="text-[34px] font-semibold leading-none" style={DISPLAY}>
                   {fmt(receipt.total)}
                 </GoldText>
               </div>
-              <p className="mt-2.5 text-center text-[10.5px] leading-relaxed text-[#7A6B8A]">{inrWords(receipt.total)}</p>
-              <p className="mb-3 mt-1 text-center text-[11px] text-[#5B4A6B]">Paid via {receipt.payment}</p>
+              <p className="mt-3 text-center text-[12px] leading-relaxed text-[#7A6B8A]">{inrWords(receipt.total)}</p>
+              <p className="mb-3 mt-1 text-center text-[13px] text-[#5B4A6B]">Paid via {receipt.payment}</p>
             </div>
             <Scallop position="bottom" />
           </div>
@@ -671,9 +681,9 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
                 key={label}
                 type="button"
                 onClick={onClick}
-                className="flex h-11 items-center justify-center gap-1.5 rounded-full border border-[#D8B15C]/60 text-[12.5px] font-medium text-[#EBD39A] transition active:scale-[0.98] active:bg-white/5"
+                className="flex h-12 items-center justify-center gap-2 rounded-full border border-[#D8B15C]/60 text-[14px] font-medium text-[#EBD39A] transition active:scale-[0.98] active:bg-white/5"
               >
-                <Icon className="h-4 w-4" /> {label}
+                <Icon className="h-[18px] w-[18px]" /> {label}
               </button>
             ))}
           </div>
@@ -682,15 +692,15 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
           <section className="mx-3 rounded-[26px] p-5 text-center text-[#25123A]" style={{ background: PAPER }}>
             {feedbackDone ? (
               <div className="py-1">
-                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full" style={{ background: VIOLET }}>
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full" style={{ background: VIOLET }}>
                   <Check className="h-5 w-5 text-[#EBD39A]" />
                 </div>
-                <div style={DISPLAY} className="mt-3 text-[22px] font-semibold text-[#33075A]">Thank you for telling us</div>
+                <div style={DISPLAY} className="mt-3 text-[26px] font-semibold text-[#33075A]">Thank you for telling us</div>
                 {rating >= 4 && (
                   <button
                     type="button"
                     onClick={() => openLink(BRAND.instagram)}
-                    className="mx-auto mt-3 inline-flex items-center gap-2 rounded-full border border-[#B8893A]/60 bg-[#F4ECDA]/70 px-4 py-2 text-[12px] font-medium text-[#33075A]"
+                    className="mx-auto mt-3 inline-flex items-center gap-2 rounded-full border border-[#B8893A]/60 bg-[#F4ECDA]/70 px-4 py-2.5 text-[13.5px] font-medium text-[#33075A]"
                   >
                     <Instagram className="h-4 w-4" /> Tag us {BRAND.handle}
                   </button>
@@ -698,7 +708,7 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
               </div>
             ) : (
               <>
-                <div style={DISPLAY} className="text-[22px] font-semibold text-[#33075A]">How was your visit?</div>
+                <div style={DISPLAY} className="text-[26px] font-semibold text-[#33075A]">How was your visit?</div>
                 <div className="mt-3 flex justify-center gap-2.5">
                   {[1, 2, 3, 4, 5].map((s) => (
                     <button
@@ -711,7 +721,7 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
                       }}
                       className="transition-transform active:scale-90"
                     >
-                      <Star className={`h-8 w-8 ${s <= rating ? "fill-[#D8B15C] text-[#D8B15C]" : "text-[#D9CFE3]"}`} />
+                      <Star className={`h-9 w-9 ${s <= rating ? "fill-[#D8B15C] text-[#D8B15C]" : "text-[#D9CFE3]"}`} />
                     </button>
                   ))}
                 </div>
@@ -723,7 +733,7 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
                           key={t}
                           type="button"
                           onClick={() => setTags((p) => (p.includes(t) ? p.filter((x) => x !== t) : [...p, t]))}
-                          className={`rounded-full border px-3 py-1.5 text-[11.5px] transition ${
+                          className={`rounded-full border px-3.5 py-2 text-[13px] transition ${
                             tags.includes(t) ? "border-[#33075A] bg-[#33075A] text-[#FBF8F1]" : "border-[#E3D8C3] bg-white text-[#5B4A6B]"
                           }`}
                         >
@@ -734,7 +744,7 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
                     <button
                       type="button"
                       onClick={() => setFeedbackDone(true)}
-                      className="mt-4 h-10 w-full rounded-full text-[12.5px] font-semibold text-[#EBD39A] transition active:scale-[0.98]"
+                      className="mt-4 h-12 w-full rounded-full text-[14.5px] font-semibold text-[#EBD39A] transition active:scale-[0.98]"
                       style={{ background: VIOLET }}
                     >
                       Send feedback
@@ -747,18 +757,18 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
 
           {/* ============ COUPONS (swipe) ============ */}
           <section>
-            <div className="mb-2.5 flex items-end justify-between px-6">
+            <div className="mb-3 flex items-end justify-between px-6">
               <div>
-                <div className="text-[10px] font-medium uppercase tracking-[0.25em] text-[#EBD39A]/80">Your offers</div>
-                <div style={DISPLAY} className="text-[22px] font-medium leading-tight">
+                <div className="text-[11.5px] font-medium uppercase tracking-[0.22em] text-[#EBD39A]/85">Your offers</div>
+                <div style={DISPLAY} className="text-[26px] font-medium leading-tight">
                   {COUPONS.length} coupons for next time
                 </div>
               </div>
               <div className="flex gap-1.5">
-                <button type="button" aria-label="Previous coupon" onClick={() => scrollCoupons(-1)} className="flex h-8 w-8 items-center justify-center rounded-full border border-[#D8B15C]/50 text-[#EBD39A] active:bg-white/5">
+                <button type="button" aria-label="Previous coupon" onClick={() => scrollCoupons(-1)} className="flex h-9 w-9 items-center justify-center rounded-full border border-[#D8B15C]/50 text-[#EBD39A] active:bg-white/5">
                   <ChevronLeft className="h-4 w-4" />
                 </button>
-                <button type="button" aria-label="Next coupon" onClick={() => scrollCoupons(1)} className="flex h-8 w-8 items-center justify-center rounded-full border border-[#D8B15C]/50 text-[#EBD39A] active:bg-white/5">
+                <button type="button" aria-label="Next coupon" onClick={() => scrollCoupons(1)} className="flex h-9 w-9 items-center justify-center rounded-full border border-[#D8B15C]/50 text-[#EBD39A] active:bg-white/5">
                   <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
@@ -770,25 +780,25 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
               className="flex snap-x snap-mandatory scroll-pl-3 gap-3 overflow-x-auto px-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               {COUPONS.map((c) => (
-                <div key={c.code} className="relative flex w-[88%] shrink-0 snap-start overflow-hidden rounded-2xl text-[#25123A]" style={{ background: PAPER }}>
+                <div key={c.code} className="relative flex w-[90%] shrink-0 snap-start overflow-hidden rounded-2xl text-[#25123A]" style={{ background: PAPER }}>
                   <div className="flex w-[32%] flex-col items-center justify-center border-r border-dashed border-[#C99A3B]/60 px-1.5 py-4 text-center">
-                    <span style={DISPLAY} className="text-[28px] font-semibold leading-none text-[#33075A]">{c.amount}</span>
-                    <span className="mt-1 text-[10.5px] leading-tight text-[#7A6B8A]">{c.sub}</span>
+                    <span style={DISPLAY} className="text-[30px] font-semibold leading-none text-[#33075A]">{c.amount}</span>
+                    <span className="mt-1 text-[12px] leading-tight text-[#7A6B8A]">{c.sub}</span>
                   </div>
-                  <div className="min-w-0 flex-1 p-3.5">
-                    <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#33075A]">
-                      <Gift className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{c.title}</span>
+                  <div className="min-w-0 flex-1 p-4">
+                    <div className="flex items-center gap-1.5 text-[14px] font-medium text-[#33075A]">
+                      <Gift className="h-4 w-4 shrink-0" /> <span className="truncate">{c.title}</span>
                     </div>
-                    <p className="mt-1 text-[11.5px] leading-snug text-[#5B4A6B]">{c.text}</p>
+                    <p className="mt-1 text-[13px] leading-snug text-[#5B4A6B]">{c.text}</p>
                     <button
                       type="button"
                       onClick={() => copyCode(c.code)}
-                      className="mt-2.5 inline-flex items-center gap-2 rounded-lg border border-dashed border-[#B8893A] bg-[#F4ECDA]/70 px-3 py-1.5"
+                      className="mt-3 inline-flex items-center gap-2 rounded-lg border border-dashed border-[#B8893A] bg-[#F4ECDA]/70 px-3 py-1.5"
                     >
-                      <span className="text-[12.5px] font-semibold tracking-[0.12em] text-[#33075A]">{c.code}</span>
-                      <Copy className="h-3.5 w-3.5 text-[#B8893A]" />
+                      <span className="text-[14px] font-semibold tracking-[0.1em] text-[#33075A]">{c.code}</span>
+                      <Copy className="h-4 w-4 text-[#B8893A]" />
                     </button>
-                    <p className="mt-2 text-[10px] text-[#7A6B8A]">{c.valid}. Show this at the billing counter.</p>
+                    <p className="mt-2 text-[11.5px] leading-snug text-[#7A6B8A]">{c.valid}. Show this at the billing counter.</p>
                   </div>
                   <span className="absolute left-[32%] top-0 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ background: VIOLET }} />
                   <span className="absolute bottom-0 left-[32%] h-4 w-4 -translate-x-1/2 translate-y-1/2 rounded-full" style={{ background: VIOLET }} />
@@ -796,7 +806,7 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
               ))}
             </div>
 
-            <div className="mt-2.5 flex justify-center gap-1.5">
+            <div className="mt-3 flex justify-center gap-1.5">
               {COUPONS.map((c, i) => (
                 <span key={c.code} className={`h-1.5 rounded-full transition-all duration-300 ${i === couponIdx ? "w-5 bg-[#EBD39A]" : "w-1.5 bg-white/35"}`} />
               ))}
@@ -810,40 +820,42 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full" style={{ background: VIOLET }}>
                   <Check className="h-5 w-5 text-[#EBD39A]" />
                 </div>
-                <div style={DISPLAY} className="mt-3 text-[22px] font-semibold text-[#33075A]">
+                <div style={DISPLAY} className="mt-3 text-[26px] font-semibold leading-tight text-[#33075A]">
                   Welcome to the {PROGRAM}, {member.name.trim().split(" ")[0]}
                 </div>
-                <p className="mx-auto mt-1.5 max-w-[260px] text-[12px] leading-relaxed text-[#7A6B8A]">
+                <p className="mx-auto mt-2 max-w-[280px] text-[13.5px] leading-relaxed text-[#7A6B8A]">
                   {WELCOME_BONUS} welcome points have been added. Your points are shown below.
                 </p>
-                <div className="mx-auto mt-3 inline-flex items-center gap-2 rounded-lg border border-dashed border-[#B8893A] bg-[#F4ECDA]/70 px-3 py-1.5">
-                  <span className="text-[10.5px] uppercase tracking-[0.18em] text-[#7A6B8A]">Member ID</span>
-                  <span className="text-[13px] font-semibold tracking-[0.12em] text-[#33075A]">SC-{member.mobile.replace(/\D/g, "").slice(-4)}</span>
+                <div className="mx-auto mt-3.5 inline-flex items-center gap-2 rounded-lg border border-dashed border-[#B8893A] bg-[#F4ECDA]/70 px-3.5 py-2">
+                  <span className="text-[11.5px] uppercase tracking-[0.16em] text-[#7A6B8A]">Member ID</span>
+                  <span className="text-[15px] font-semibold tracking-[0.1em] text-[#33075A]">SC-{member.mobile.replace(/\D/g, "").slice(-4)}</span>
                 </div>
               </div>
             ) : (
               <>
-                <div className="text-[10px] font-medium uppercase tracking-[0.25em] text-[#B8893A]">{PROGRAM}</div>
-                <div style={DISPLAY} className="mt-1 text-[22px] font-semibold leading-tight text-[#33075A]">
+                <div className="text-[11.5px] font-medium uppercase tracking-[0.22em] text-[#B8893A]">{PROGRAM}</div>
+                <div style={DISPLAY} className="mt-1 text-[26px] font-semibold leading-tight text-[#33075A]">
                   Join and earn points on every bill
                 </div>
-                <p className="mt-1.5 text-[12px] leading-relaxed text-[#7A6B8A]">
+                <p className="mt-2 text-[13.5px] leading-relaxed text-[#7A6B8A]">
                   Earn 1 point for every ₹{POINT_RATE} you spend. 100 points = ₹100 off. Join now for {WELCOME_BONUS} welcome points.
                 </p>
 
-                <div className="mt-4 space-y-3">
+                <div className="mt-4 space-y-3.5">
                   {[
                     { key: "name", label: "Full name", type: "text", ph: "e.g. Riya Sharma", mode: undefined },
                     { key: "mobile", label: "Mobile number", type: "tel", ph: "10-digit mobile number", mode: "numeric" as const },
                     { key: "email", label: "Email (optional)", type: "email", ph: "name@email.com", mode: undefined },
+                    { key: "dob", label: "Birthday (optional)", type: "date", ph: "", mode: undefined },
                   ].map((f) => (
                     <label key={f.key} className="block">
-                      <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-[#7A6B8A]">{f.label}</span>
+                      <span className="text-[11.5px] font-medium uppercase tracking-[0.14em] text-[#7A6B8A]">{f.label}</span>
                       <input
                         type={f.type}
                         inputMode={f.mode}
                         placeholder={f.ph}
-                        value={member[f.key as "name" | "mobile" | "email"]}
+                        max={f.key === "dob" ? new Date().toISOString().split("T")[0] : undefined}
+                        value={member[f.key as "name" | "mobile" | "email" | "dob"]}
                         onChange={(e) => {
                           const v = f.key === "mobile" ? e.target.value.replace(/\D/g, "").slice(0, 10) : e.target.value
                           setMember((p) => ({ ...p, [f.key]: v }))
@@ -854,15 +866,28 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
                   ))}
                 </div>
 
+                {/* consent */}
+                <div className="mt-5 rounded-xl border border-[#E3D8C3] p-3.5">
+                  <p className="text-[12.5px] leading-relaxed text-[#5B4A6B]">{CONSENT_TEXT}</p>
+                  <label className="mt-3 flex cursor-pointer items-start gap-2.5 text-[13.5px] text-[#25123A]">
+                    <input
+                      type="checkbox"
+                      checked={consent}
+                      onChange={(e) => setConsent(e.target.checked)}
+                      className="mt-[1px] h-5 w-5 shrink-0 accent-[#33075A]"
+                    />
+                    <span>I have read and agree to the above.</span>
+                  </label>
+                </div>
+
                 <button
                   type="button"
                   onClick={handleJoin}
-                  className="mt-5 h-11 w-full rounded-full text-[12.5px] font-semibold text-[#33075A] transition active:scale-[0.98]"
+                  className="mt-4 h-12 w-full rounded-full text-[14.5px] font-semibold text-[#33075A] transition active:scale-[0.98]"
                   style={{ backgroundImage: GOLD_FOIL }}
                 >
                   Join and claim my points
                 </button>
-                <p className="mt-2.5 text-center text-[10px] text-[#9A8DAA]">Free to join. We will only message you about your points and offers.</p>
               </>
             )}
           </section>
@@ -872,11 +897,11 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
             <div className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-[#D8B15C]/15 blur-3xl" />
             <div className="relative">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.25em] text-[#EBD39A]">
-                  <Crown className="h-3.5 w-3.5" /> {PROGRAM}
+                <div className="flex items-center gap-2 text-[11.5px] font-medium uppercase tracking-[0.22em] text-[#EBD39A]">
+                  <Crown className="h-4 w-4" /> {PROGRAM}
                 </div>
                 {joined && (
-                  <span className="rounded-full border border-[#D8B15C]/60 px-2.5 py-0.5 text-[10px] font-medium text-[#EBD39A]">{tier} member</span>
+                  <span className="rounded-full border border-[#D8B15C]/60 px-3 py-1 text-[11.5px] font-medium text-[#EBD39A]">{tier} member</span>
                 )}
               </div>
 
@@ -884,19 +909,19 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
                 <>
                   <div className="mt-3 flex items-end justify-between gap-3">
                     <div>
-                      <GoldText className="block text-[54px] font-medium leading-none" style={DISPLAY}>
+                      <GoldText className="block text-[60px] font-medium leading-none" style={DISPLAY}>
                         {balance}
                       </GoldText>
-                      <div className="mt-1 text-[11.5px] text-[#FBF8F1]/65">points · worth {fmt0(balance)} at the store</div>
+                      <div className="mt-1 text-[13px] text-[#FBF8F1]/70">points · worth {fmt0(balance)} at the store</div>
                     </div>
-                    <span className="mb-1 rounded-full bg-[#EBD39A] px-3 py-1 text-[11px] font-semibold text-[#33075A]">+{earnedHere} on this bill</span>
+                    <span className="mb-1 rounded-full bg-[#EBD39A] px-3 py-1.5 text-[12.5px] font-semibold text-[#33075A]">+{earnedHere} on this bill</span>
                   </div>
 
                   <div className="mt-4">
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/10">
                       <div className="h-full rounded-full transition-all duration-700" style={{ width: `${progress}%`, backgroundImage: GOLD_FOIL }} />
                     </div>
-                    <div className="mt-2 text-[11.5px] text-[#FBF8F1]/75">
+                    <div className="mt-2 text-[13px] text-[#FBF8F1]/80">
                       {nextReward ? `${nextReward.at - balance} more points to unlock ${nextReward.label}` : "You have unlocked every reward"}
                     </div>
                   </div>
@@ -905,11 +930,11 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
                     {REWARDS.map((r) => {
                       const done = balance >= r.at
                       return (
-                        <div key={r.at} className={`rounded-xl border px-2 py-2.5 text-center ${done ? "border-[#EBD39A]/70 bg-white/10" : "border-white/15"}`}>
-                          <div className="flex items-center justify-center gap-1 text-[13px] font-semibold text-[#EBD39A]">
-                            {done && <Check className="h-3 w-3" />} {r.at}
+                        <div key={r.at} className={`rounded-xl border px-2 py-3 text-center ${done ? "border-[#EBD39A]/70 bg-white/10" : "border-white/15"}`}>
+                          <div className="flex items-center justify-center gap-1 text-[17px] font-semibold text-[#EBD39A]">
+                            {done && <Check className="h-3.5 w-3.5" />} {r.at}
                           </div>
-                          <div className="mt-0.5 text-[9.5px] leading-tight text-[#FBF8F1]/65">{r.label}</div>
+                          <div className="mt-0.5 text-[11px] leading-tight text-[#FBF8F1]/70">{r.label}</div>
                         </div>
                       )
                     })}
@@ -917,19 +942,19 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
                 </>
               ) : (
                 <div className="mt-3 flex items-center gap-4">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#D8B15C]/50">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-[#D8B15C]/50">
                     <Lock className="h-5 w-5 text-[#EBD39A]" />
                   </div>
                   <div>
-                    <div className="text-[13px] font-medium">
-                      <GoldText className="text-[26px] font-medium" style={DISPLAY}>{earnedHere}</GoldText> points waiting on this bill
+                    <div className="text-[15px] font-medium">
+                      <GoldText className="text-[34px] font-medium" style={DISPLAY}>{earnedHere}</GoldText> points waiting on this bill
                     </div>
-                    <p className="mt-0.5 text-[11.5px] leading-snug text-[#FBF8F1]/65">Join above to add them to your balance and see your rewards.</p>
+                    <p className="mt-0.5 text-[13px] leading-snug text-[#FBF8F1]/70">Join above to add them to your balance and see your rewards.</p>
                   </div>
                 </div>
               )}
 
-              <p className="mt-4 text-[10.5px] leading-relaxed text-[#FBF8F1]/50">
+              <p className="mt-4 text-[12px] leading-relaxed text-[#FBF8F1]/55">
                 1 point for every ₹{POINT_RATE} spent · 100 points = ₹100 off · Redeem at the billing counter
               </p>
             </div>
@@ -966,19 +991,19 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
           {/* ============ VISIT US ============ */}
           <section className="mx-3 rounded-[26px] border border-[#D8B15C]/30 bg-white/[0.06] p-5">
             <div className="flex items-start gap-3">
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#EBD39A]" />
-              <div className="text-[12.5px] leading-relaxed text-[#FBF8F1]/85">
-                <div style={DISPLAY} className="text-[19px] font-semibold text-[#FBF8F1]">{STORE.name}</div>
+              <MapPin className="mt-1 h-5 w-5 shrink-0 text-[#EBD39A]" />
+              <div className="text-[14px] leading-relaxed text-[#FBF8F1]/85">
+                <div style={DISPLAY} className="text-[24px] font-semibold leading-tight text-[#FBF8F1]">{STORE.name}</div>
                 {STORE.addressLines.map((l) => (
                   <div key={l}>{l}</div>
                 ))}
               </div>
             </div>
-            <div className="mt-3 flex items-center gap-2 text-[11.5px]">
-              <span className={`h-2 w-2 rounded-full ${status ? (status.open ? "bg-[#7BD88F]" : "bg-[#E8A0A0]") : "bg-white/30"}`} />
-              <span className="text-[#FBF8F1]/80">{status ? status.text : STORE.hours}</span>
+            <div className="mt-3.5 flex items-center gap-2 text-[13.5px]">
+              <span className={`h-2.5 w-2.5 rounded-full ${status ? (status.open ? "bg-[#7BD88F]" : "bg-[#E8A0A0]") : "bg-white/30"}`} />
+              <span className="text-[#FBF8F1]/85">{status ? status.text : STORE.hours}</span>
             </div>
-            <div className="mt-1 text-[10.5px] text-[#FBF8F1]/50">{STORE.hours}</div>
+            <div className="mt-1 text-[12px] text-[#FBF8F1]/55">{STORE.hours}</div>
 
             <div className={`mt-4 grid gap-2.5 ${STORE.phone ? "grid-cols-3" : "grid-cols-2"}`}>
               {[
@@ -992,19 +1017,19 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
                     key={label}
                     type="button"
                     onClick={onClick}
-                    className="flex flex-col items-center gap-1.5 rounded-2xl border border-white/15 py-3 transition active:scale-[0.97]"
+                    className="flex flex-col items-center gap-1.5 rounded-2xl border border-white/15 py-3.5 transition active:scale-[0.97]"
                   >
-                    <Icon className="h-[18px] w-[18px] text-[#EBD39A]" />
-                    <span className="text-[11px] font-medium">{label}</span>
+                    <Icon className="h-5 w-5 text-[#EBD39A]" />
+                    <span className="text-[13px] font-medium">{label}</span>
                   </button>
                 ))}
             </div>
 
-            <button type="button" onClick={() => setShowTerms(!showTerms)} aria-expanded={showTerms} className="mt-4 flex w-full items-center justify-center gap-1 text-[11.5px] text-[#FBF8F1]/60">
-              Terms and care <ChevronRight className={`h-3.5 w-3.5 transition-transform ${showTerms ? "rotate-90" : ""}`} />
+            <button type="button" onClick={() => setShowTerms(!showTerms)} aria-expanded={showTerms} className="mt-4 flex w-full items-center justify-center gap-1 text-[13px] text-[#FBF8F1]/65">
+              Terms and care <ChevronRight className={`h-4 w-4 transition-transform ${showTerms ? "rotate-90" : ""}`} />
             </button>
             {showTerms && (
-              <ul className="mt-2 space-y-1.5 px-1 text-[11px] leading-relaxed text-[#FBF8F1]/60">
+              <ul className="mt-2 space-y-1.5 px-1 text-[12.5px] leading-relaxed text-[#FBF8F1]/65">
                 {TERMS.map((t) => (
                   <li key={t}>• {t}</li>
                 ))}
@@ -1013,10 +1038,10 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
           </section>
 
           {/* ============ FOOTER ============ */}
-          <div className="flex items-center justify-center gap-2 text-[10.5px] text-[#FBF8F1]/55">
+          <div className="flex items-center justify-center gap-2 text-[12px] text-[#FBF8F1]/60">
             <span>Powered by</span>
             <span className="rounded-full px-3 py-1.5" style={{ background: PAPER }}>
-              <Image src="/images/design-mode/RDEP%20cropped.png" alt="RDEP" width={120} height={40} className="h-4 w-auto" />
+              <Image src="/images/design-mode/RDEP%20cropped.png" alt="RDEP" width={120} height={40} className="h-5 w-auto" />
             </span>
           </div>
 
@@ -1024,7 +1049,7 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
         </div>
 
         {toast && (
-          <div className="pointer-events-none fixed bottom-6 left-1/2 z-[10000] -translate-x-1/2 rounded-full px-5 py-2.5 text-[12px] font-medium text-[#33075A] shadow-xl" style={{ backgroundImage: GOLD_FOIL }} role="status">
+          <div className="pointer-events-none fixed bottom-6 left-1/2 z-[10000] -translate-x-1/2 rounded-full px-5 py-3 text-[13.5px] font-medium text-[#33075A] shadow-xl" style={{ backgroundImage: GOLD_FOIL }} role="status">
             {toast}
           </div>
         )}
@@ -1042,10 +1067,10 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
             >
               <div className="flex items-center justify-between px-5 py-4" style={{ background: VIOLET }}>
                 <div className="flex items-center gap-2.5">
-                  <History className="h-4 w-4 text-[#EBD39A]" />
-                  <h3 style={DISPLAY} className="text-[19px] font-semibold text-[#FBF8F1]">Your orders</h3>
+                  <History className="h-[18px] w-[18px] text-[#EBD39A]" />
+                  <h3 style={DISPLAY} className="text-[23px] font-semibold text-[#FBF8F1]">Your orders</h3>
                 </div>
-                <button type="button" aria-label="Close" onClick={() => setShowHistory(false)} className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-white/10">
+                <button type="button" aria-label="Close" onClick={() => setShowHistory(false)} className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-white/10">
                   <X className="h-4 w-4 text-[#EBD39A]" />
                 </button>
               </div>
@@ -1055,25 +1080,25 @@ td{padding:12px 8px;border-bottom:1px solid #E8DEC9;vertical-align:top;font-size
                     key={h.id}
                     type="button"
                     onClick={() => openReceipt(h.id)}
-                    className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition ${
+                    className={`flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left transition ${
                       currentId === h.id ? "border-[#D8B15C] bg-[#F4ECDA]" : "border-[#E8DEC9] bg-white hover:border-[#33075A]/50"
                     }`}
                   >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: VIOLET }}>
-                      <ShoppingBag className="h-4 w-4 text-[#EBD39A]" />
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl" style={{ background: VIOLET }}>
+                      <ShoppingBag className="h-[18px] w-[18px] text-[#EBD39A]" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2 text-[13px] font-medium">
+                      <span className="flex items-center gap-2 text-[15px] font-medium">
                         {h.pieces} {h.pieces === 1 ? "piece" : "pieces"}
                         {h.id === "current" && (
-                          <span className="rounded-full px-2 py-0.5 text-[9px] font-semibold text-[#33075A]" style={{ backgroundImage: GOLD_FOIL }}>
+                          <span className="rounded-full px-2 py-0.5 text-[10.5px] font-semibold text-[#33075A]" style={{ backgroundImage: GOLD_FOIL }}>
                             Latest
                           </span>
                         )}
                       </span>
-                      <span className="block text-[11px] text-[#7A6B8A]">{h.date}</span>
+                      <span className="block text-[12.5px] text-[#7A6B8A]">{h.date}</span>
                     </span>
-                    <span className="text-[13px] font-semibold text-[#33075A]">{fmt0(h.amount)}</span>
+                    <span className="text-[15px] font-semibold text-[#33075A]">{fmt0(h.amount)}</span>
                   </button>
                 ))}
               </div>
